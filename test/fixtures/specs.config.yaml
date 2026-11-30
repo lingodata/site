@@ -1,0 +1,27 @@
+site:
+  title: Fixture Site
+  description: Fixture description.
+  url: https://example.test
+nav:
+  - label: Alpha
+    specs: [alpha]
+  - label: Group
+    groups:
+      - label: Beta
+        collapsed: true
+        specs: [beta]
+specs:
+  - name: alpha
+    refName: Alpha
+    repo: fixtures/specs
+    path: alpha
+    ref: main
+  - name: beta
+    refName: Beta
+    repo: fixtures/specs
+    path: beta
+    ref: main
+baseSpec: alpha
+legacyLinks:
+  - from: /alpha/general/
+    to: /alpha/rules/

@@ -1,0 +1,9 @@
+name: beta
+title: "Beta Fixture Specification"
+version: 0.1.0
+status: draft
+license: Apache-2.0
+family: lingodata
+base: "^0.2.0"
+extensions:
+  gamma: "^0.1.0"

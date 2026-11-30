@@ -1,0 +1,72 @@
+# Builds the site in remote mode (sparse clones of the spec repositories) and publishes it on GitHub Pages,
+# at https://lingodata.3gr.am. The custom domain comes from Settings > Pages: Actions deployments ignore a CNAME file.
+#
+# Private spec repositories: set the LINGODATA_SOURCES_TOKEN secret (a fine-grained token with read access to
+# their contents). Without it, only public repositories can be cloned.
+# Spec repositories trigger a rebuild with a repository_dispatch event of type "specs-updated".
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  repository_dispatch:
+    types: [specs-updated]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a running one finishes before the next starts.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # The package scripts run the generator with `node` (type stripping needs Node 24); Bun installs the
+      # dependencies from bun.lock.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+
+      - name: Access to private spec repositories
+        env:
+          TOKEN: ${{ secrets.LINGODATA_SOURCES_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
+            echo "Cloning spec repositories with LINGODATA_SOURCES_TOKEN."
+          else
+            echo "LINGODATA_SOURCES_TOKEN not set: only public spec repositories can be cloned."
+          fi
+
+      - name: Build (generate, astro build, check links)
+        run: bun run build
+        env:
+          LINGODATA_SITE_URL: https://lingodata.3gr.am
+          # Fail instead of waiting for a password when a repository is private and there is no token.
+          GIT_TERMINAL_PROMPT: '0'
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

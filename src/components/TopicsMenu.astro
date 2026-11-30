@@ -1,0 +1,216 @@
+---
+// Spec selector: one link per sidebar topic (starlight-sidebar-topics), behind a disclosure button.
+// Rendered in the header (desktop, and pages without sidebar on small screens) and at the top of the mobile menu.
+// Disclosure navigation pattern (WAI-ARIA APG): a button with aria-expanded/aria-controls and a list of links.
+// Keyboard: Enter/Space toggle, ArrowDown/ArrowUp open and move between links, Home/End, Escape closes and
+// returns focus to the button; focus leaving the menu or a click outside closes it.
+import { Icon } from '@astrojs/starlight/components';
+
+interface Props {
+  /** Unique per page: the component renders twice (header and mobile menu). */
+  id: string;
+  class?: string;
+}
+
+// `attrs` carries the parent's scoped-style attribute (Astro's "attribute" scopedStyleStrategy), so a class passed
+// by the parent (Header's `header-topics`) is styled by the parent.
+const { id, class: className, ...attrs } = Astro.props;
+const { topics } = Astro.locals.starlightSidebarTopics;
+const current = topics.find((t) => t.isCurrent);
+const listId = `${id}-list`;
+---
+
+{
+  topics.length > 0 && (
+    <ld-topics-menu class:list={['ld-topics', className]} data-topics-menu={id} {...attrs}>
+      <nav aria-label="Specifications">
+        <button type="button" class="ld-topics-button" aria-expanded="false" aria-controls={listId}>
+          <span class="sr-only">Specification: </span>
+          <span class="ld-topics-label">{current?.label ?? 'Specs'}</span>
+          <Icon name="down-caret" size="1rem" class="ld-topics-caret" />
+        </button>
+        <ul id={listId} class="ld-topics-list" hidden>
+          {topics.map((t) => (
+            <li>
+              <a href={t.link} aria-current={t.isCurrent ? 'true' : undefined}>
+                {t.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </ld-topics-menu>
+  )
+}
+
+<style>
+  .ld-topics {
+    position: relative;
+    display: block;
+  }
+  .ld-topics-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.375rem;
+    background-color: var(--sl-color-bg-nav);
+    color: var(--sl-color-white);
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .ld-topics-button:hover,
+  .ld-topics-button[aria-expanded='true'] {
+    border-color: var(--sl-color-gray-3);
+  }
+  .ld-topics-button:focus-visible,
+  .ld-topics-list a:focus-visible {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
+  }
+  .ld-topics-button :global(.ld-topics-caret) {
+    flex-shrink: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ld-topics-button :global(.ld-topics-caret) {
+      transition: transform 0.15s ease;
+    }
+  }
+  .ld-topics-button[aria-expanded='true'] :global(.ld-topics-caret) {
+    transform: rotate(180deg);
+  }
+  .ld-topics-list {
+    position: absolute;
+    inset-inline-start: 0;
+    top: calc(100% + 0.375rem);
+    z-index: 20;
+    min-width: max(100%, 12rem);
+    margin: 0;
+    padding: 0.375rem;
+    list-style: none;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background-color: var(--sl-color-bg-nav);
+    box-shadow: var(--sl-shadow-md);
+  }
+  .ld-topics-list[hidden] {
+    display: none;
+  }
+  .ld-topics-list li + li {
+    margin-top: 0.125rem;
+  }
+  .ld-topics-list a {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.25rem;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+    text-decoration: none;
+  }
+  .ld-topics-list a:hover {
+    background-color: var(--sl-color-gray-6);
+    color: var(--sl-color-white);
+  }
+  .ld-topics-list a[aria-current='true'] {
+    background-color: var(--sl-color-accent-low);
+    color: var(--sl-color-text-accent);
+    font-weight: 600;
+  }
+  /* In the mobile menu the list takes the full width and pushes the sidebar down instead of floating over it. */
+  .ld-topics-block .ld-topics-button {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .ld-topics-block .ld-topics-list {
+    position: static;
+    margin-top: 0.375rem;
+    box-shadow: none;
+  }
+</style>
+
+<script>
+  class LdTopicsMenu extends HTMLElement {
+    #controller = new AbortController();
+
+    connectedCallback() {
+      const button = this.querySelector<HTMLButtonElement>('.ld-topics-button');
+      const list = this.querySelector<HTMLElement>('.ld-topics-list');
+      if (!button || !list) return;
+      const links = () => [...list.querySelectorAll<HTMLAnchorElement>('a')];
+      const isOpen = () => button.getAttribute('aria-expanded') === 'true';
+      const setOpen = (open: boolean) => {
+        button.setAttribute('aria-expanded', String(open));
+        list.hidden = !open;
+      };
+      const focusLink = (i: number) => {
+        const all = links();
+        all[(i + all.length) % all.length]?.focus();
+      };
+      const { signal } = this.#controller;
+
+      button.addEventListener('click', () => setOpen(!isOpen()), { signal });
+      button.addEventListener(
+        'keydown',
+        (e) => {
+          if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+          e.preventDefault();
+          setOpen(true);
+          const all = links();
+          const cur = all.findIndex((a) => a.getAttribute('aria-current') === 'true');
+          focusLink(e.key === 'ArrowUp' ? all.length - 1 : Math.max(cur, 0));
+        },
+        { signal },
+      );
+      list.addEventListener(
+        'keydown',
+        (e) => {
+          const i = links().indexOf(document.activeElement as HTMLAnchorElement);
+          if (e.key === 'ArrowDown') focusLink(i + 1);
+          else if (e.key === 'ArrowUp') focusLink(i - 1);
+          else if (e.key === 'Home') focusLink(0);
+          else if (e.key === 'End') focusLink(-1);
+          else return;
+          e.preventDefault();
+        },
+        { signal },
+      );
+      this.addEventListener(
+        'keydown',
+        (e) => {
+          if (e.key !== 'Escape' || !isOpen()) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen(false);
+          button.focus();
+        },
+        { signal },
+      );
+      this.addEventListener(
+        'focusout',
+        (e) => {
+          // relatedTarget is null when focus goes nowhere (a click on plain text): the click handler covers that.
+          if (e.relatedTarget instanceof Node && !this.contains(e.relatedTarget)) setOpen(false);
+        },
+        { signal },
+      );
+      document.addEventListener(
+        'click',
+        (e) => {
+          if (!(e.target instanceof Node) || !this.contains(e.target)) setOpen(false);
+        },
+        { signal },
+      );
+    }
+
+    disconnectedCallback() {
+      this.#controller.abort();
+      this.#controller = new AbortController();
+    }
+  }
+  customElements.define('ld-topics-menu', LdTopicsMenu);
+</script>

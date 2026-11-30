@@ -1,0 +1,79 @@
+site:
+  title: LingoData
+  description: "Open specifications for data interoperability: any source, any client, the same language."
+  url: https://lingodata.3gr.am
+
+nav:
+  - label: ECSON
+    specs: [ecson]
+  - label: ESType
+    specs: [estype]
+  - label: UnQuery
+    specs: [unquery]
+  - label: CRUD API
+    groups:
+      - label: Base
+        specs: [base]
+      - label: Extensions
+        specs: [async, metadata, relationships, schema, views]
+      - label: Protocols
+        specs: [http, mcp]
+
+specs:
+  - name: ecson
+    refName: ECSON
+    repo: lingodata/ecson
+    path: spec
+    ref: main
+  - name: estype
+    refName: ESType
+    repo: lingodata/estype
+    path: spec
+    ref: main
+  - name: unquery
+    refName: UnQuery
+    repo: lingodata/unquery
+    path: spec
+    ref: main
+  - name: base
+    refName: Base
+    repo: lingodata/crud
+    path: specs/base
+    ref: main
+  - name: async
+    refName: Async
+    repo: lingodata/crud
+    path: specs/async
+    ref: main
+  - name: metadata
+    refName: Metadata
+    repo: lingodata/crud
+    path: specs/metadata
+    ref: main
+  - name: relationships
+    refName: Relationships
+    repo: lingodata/crud
+    path: specs/relationships
+    ref: main
+  - name: schema
+    refName: Schema
+    repo: lingodata/crud
+    path: specs/schema
+    ref: main
+  - name: views
+    refName: Views
+    repo: lingodata/crud
+    path: specs/views
+    ref: main
+  - name: http
+    refName: HTTP
+    repo: lingodata/crud
+    path: specs/http
+    ref: main
+  - name: mcp
+    refName: MCP
+    repo: lingodata/crud
+    path: specs/mcp
+    ref: main
+
+legacyLinks: []

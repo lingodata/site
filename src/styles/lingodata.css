@@ -1,0 +1,112 @@
+/* LingoData rule blocks. Colors come from Starlight variables, so light and dark themes both work. */
+
+.ld-rule,
+.ld-rule-ref {
+  --ld-accent: var(--sl-color-gray-4);
+  margin-block: 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--sl-color-hairline);
+  border-inline-start: 4px solid var(--ld-accent);
+  border-radius: 0.25rem;
+  background-color: var(--sl-color-bg-nav);
+}
+
+.ld-rule[data-requirement='MUST'],
+.ld-rule[data-requirement='MUST NOT'] {
+  --ld-accent: var(--sl-color-red);
+}
+
+.ld-rule[data-requirement='SHOULD'],
+.ld-rule[data-requirement='SHOULD NOT'] {
+  --ld-accent: var(--sl-color-orange);
+}
+
+.ld-rule[data-requirement='MAY'] {
+  --ld-accent: var(--sl-color-gray-3);
+}
+
+.ld-rule {
+  scroll-margin-top: calc(var(--sl-nav-height, 3.5rem) + 1rem);
+}
+
+.ld-rule:target {
+  box-shadow: 0 0 0 2px var(--sl-color-accent);
+}
+
+.ld-rule > :first-child,
+.ld-rule-ref > :first-child {
+  margin-top: 0;
+}
+
+.ld-rule > :last-child,
+.ld-rule-ref > :last-child {
+  margin-bottom: 0;
+}
+
+.ld-rule-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--sl-text-sm);
+}
+
+.ld-rule-code {
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.ld-badge {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-size: var(--sl-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--sl-color-white);
+  background-color: var(--sl-color-gray-4);
+}
+
+.ld-req-must,
+.ld-req-must-not {
+  color: var(--sl-color-red-high);
+  background-color: var(--sl-color-red-low);
+}
+
+.ld-req-should,
+.ld-req-should-not {
+  color: var(--sl-color-orange-high);
+  background-color: var(--sl-color-orange-low);
+}
+
+.ld-req-may {
+  color: var(--sl-color-gray-2);
+  background-color: var(--sl-color-gray-5);
+}
+
+.ld-since,
+.ld-extra {
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-xs);
+}
+
+.ld-extra {
+  padding: 0 0.4rem;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.25rem;
+}
+
+.ld-rule-ref {
+  border-style: dashed;
+  border-inline-start: 2px dashed var(--sl-color-gray-4);
+  background-color: transparent;
+  color: var(--sl-color-gray-2);
+}
+
+.ld-source {
+  margin-top: 2.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--sl-color-hairline);
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-xs);
+}

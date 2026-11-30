@@ -1,0 +1,146 @@
+---
+title: LingoData
+description: "Open specifications for data interoperability: any source, any client, the same language."
+template: splash
+head:
+  - tag: title
+    content: "LingoData: open specifications for data interoperability"
+hero:
+  title: LingoData
+  tagline: "Open specifications for data interoperability: any source, any client, the same language."
+  actions:
+    - text: Start with ECSON
+      link: /ecson/introduction/
+      icon: right-arrow
+    - text: CRUD API
+      link: /base/overview/
+      variant: secondary
+    - text: llms.txt
+      link: /llms.txt
+      variant: minimal
+      icon: document
+---
+
+{/*
+  Home page template. The generator copies it to src/content/docs/index.mdx and replaces the specs marker below
+  with the tables of all specs. Every code block is an example copied from a spec: the build warns when a spec
+  no longer contains it. Versions and statuses come from each spec.yaml (src/generated/specs.json).
+*/}
+
+import { CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/components';
+import SpecCard from '../../components/home/SpecCard.astro';
+import SpecDiagram from '../../components/home/SpecDiagram.astro';
+
+LingoData is a family of open specifications for moving data between systems without losing meaning.
+A date stays a date, a filter means the same thing in MongoDB and PostgreSQL, and a client talks to every data
+source through one protocol.
+
+## How the specs fit together
+
+<SpecDiagram />
+
+## Specifications
+
+<CardGrid>
+  <SpecCard spec="ecson">
+    ECMAScript Object Notation: JSON with the JavaScript types JSON cannot express, written as `$`-prefixed typed values.
+  </SpecCard>
+  <SpecCard spec="estype">
+    ECMAScript types for JSON Schema: one `estype` keyword declares a value's type and accepts both its ECSON and plain JSON forms.
+  </SpecCard>
+  <SpecCard spec="unquery">
+    Universal query string filters: write a search filter once, in JSON or SQL-like text, and run it on any data source.
+  </SpecCard>
+  <SpecCard spec="base" title="CRUD API" more={['async', 'metadata', 'relationships', 'schema', 'views', 'http', 'mcp']}>
+    A protocol-independent API for reading and writing data: the Base specification, optional extensions and the HTTP and MCP protocols.
+  </SpecCard>
+</CardGrid>
+
+## Examples
+
+Each example below is copied from the specification it illustrates.
+
+<Tabs>
+  <TabItem label="ECSON value">
+    A map with a date, a set and an escaped key ([ECSON section 1](/ecson/typed-values/)):
+
+    ```json
+    {
+      "$map": [
+        ["createdAt", { "$date": "2024-01-15T00:00:00.000Z" }],
+        ["tags",      { "$set": ["a", "b"] }],
+        ["meta",      { "$$source": "import" }]
+      ]
+    }
+    ```
+  </TabItem>
+  <TabItem label="ESType schema">
+    A JSON Schema that accepts a date as a plain string or as an ECSON `$date` ([ESType section 0](/estype/introduction/)):
+
+    ```json
+    { "type": "string", "format": "date-time", "estype": "date" }
+    ```
+  </TabItem>
+  <TabItem label="UnQuery filter">
+    A filter in the JSON syntax, with an ECSON date as operand ([UnQuery section 2](/unquery/json-syntax/)):
+
+    ```json
+    {
+      "status": { "@in": ["paid", "shipped"] },
+      "total": { "@gte": 100, "@lt": 1000 },
+      "createdAt": { "@gte": { "$date": "2024-01-01T00:00:00.000Z" } },
+      "address.city": "Recife",
+      "@or": [
+        { "coupon": { "@exists": true } },
+        { "customer.vip": true }
+      ]
+    }
+    ```
+  </TabItem>
+  <TabItem label="CRUD over HTTP">
+    Listing paid orders over 100, newest first, two fields, second page ([HTTP section 3](/http/parameters/)):
+
+    ```http
+    GET /orders?status=paid&total=>100&@sort=-createdAt&@fields=_id,total&@page=2&@limit=20
+    ```
+  </TabItem>
+  <TabItem label="CRUD over MCP">
+    The same kind of search as an MCP tool call ([MCP section 2](/mcp/tools/)):
+
+    ```json
+    { "jsonrpc": "2.0", "id": 7,
+      "method": "tools/call",
+      "params": { "name": "crud.list",
+        "arguments": { "collection": "orders",
+          "query": { "status": "paid", "total": { "@gte": 100 } },
+          "sort": "-createdAt", "limit": 2 } } }
+    ```
+  </TabItem>
+</Tabs>
+
+## For implementers
+
+Reference implementations in TypeScript live with each specification. They are not published on npm yet, and
+their repositories stay private until they are.
+
+<CardGrid>
+  <LinkCard title="lingodata/ecson" description="ECSON core, BSON, error and references type sets, and reading with ESType schemas." href="https://github.com/lingodata/ecson" />
+  <LinkCard title="lingodata/estype" description="ESType keyword validation, schema compilation, conversion and an Ajv plugin." href="https://github.com/lingodata/estype" />
+  <LinkCard title="lingodata/unquery" description="UnQuery parsing and translation to MongoDB, PostgreSQL and Notion." href="https://github.com/lingodata/unquery" />
+</CardGrid>
+
+The specifications are also published in formats for tools and language models:
+
+- [llms.txt](/llms.txt): an index of the specifications, one Markdown file each ([ECSON](/ecson.md), for example).
+- [llms-full.txt](/llms-full.txt): all specifications in one Markdown file.
+- [lingodata.sqlite](/lingodata.sqlite): rules, sections and references as a SQLite database.
+- [manifest.json](/manifest.json): the source repository and commit of each specification.
+
+## All specifications
+
+{/* lingodata:specs */}
+
+## License
+
+All LingoData specifications, reference implementations and this site are licensed under the
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Copyright 2026 Gustavo Gondim.

@@ -1,0 +1,9 @@
+node_modules/
+src/content/docs/
+src/generated/
+public/
+.cache/
+dist/
+.astro/
+test-results/
+playwright-report/

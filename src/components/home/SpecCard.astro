@@ -1,0 +1,71 @@
+---
+// Home page card for one spec: the slot's one-line summary, then version and status from its spec.yaml
+// (src/generated/specs.json, written by the generator) and a link to its first page.
+// `more` lists related specs (CRUD API extensions and protocols) as small links under the summary.
+import { Badge, Card } from '@astrojs/starlight/components';
+import specs from '../../generated/specs.json';
+
+interface Props {
+  spec: string;
+  title?: string;
+  more?: string[];
+}
+
+type Summary = { name: string; refName: string; version: string; status: string; mcp?: string; link: string };
+const all = specs as Summary[];
+const byName = (name: string): Summary => {
+  const found = all.find((s) => s.name === name);
+  if (!found) throw new Error(`SpecCard: unknown spec "${name}"`);
+  return found;
+};
+
+const { spec, title, more = [] } = Astro.props;
+const s = byName(spec);
+const related = more.map(byName);
+const label = title ?? s.refName;
+---
+
+<Card title={label}>
+  <div class="ld-spec-card" data-spec={s.name}>
+    <slot />
+    <p class="ld-spec-meta">
+      <Badge text={`v${s.version}`} variant="note" />
+      <Badge text={s.status} variant={s.status === 'draft' ? 'caution' : 'success'} />
+    </p>
+    {
+      related.length > 0 && (
+        <p class="ld-spec-related">
+          {related.map((r, i) => (
+            <>
+              {i > 0 && ' · '}
+              <a href={r.link}>{r.refName}</a>
+            </>
+          ))}
+        </p>
+      )
+    }
+    <p class="ld-spec-link">
+      <a href={s.link}>Read {label}<span aria-hidden="true"> →</span></a>
+    </p>
+  </div>
+</Card>
+
+<style>
+  .ld-spec-card > :global(*) {
+    margin: 0;
+  }
+  .ld-spec-card > :global(* + *) {
+    margin-top: 0.75rem;
+  }
+  .ld-spec-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .ld-spec-related {
+    font-size: var(--sl-text-sm);
+  }
+  .ld-spec-link a {
+    font-weight: 600;
+  }
+</style>

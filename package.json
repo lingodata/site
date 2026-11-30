@@ -1,0 +1,39 @@
+{
+  "name": "lingodata-site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "node src/generator/cli.ts generate",
+    "check-links": "node src/generator/cli.ts check-links dist",
+    "dev": "node src/generator/cli.ts generate && astro dev",
+    "build": "node src/generator/cli.ts generate && astro build && node src/generator/cli.ts check-links dist",
+    "preview": "astro preview",
+    "test": "node test/run.ts test",
+    "test:e2e": "node test/run.ts test/e2e && playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.2",
+    "astro": "7.4.13",
+    "astro-mermaid": "2.2.1",
+    "github-slugger": "2.0.0",
+    "mermaid": "12.4.0",
+    "remark-directive": "4.0.0",
+    "remark-gfm": "4.0.1",
+    "remark-parse": "11.0.0",
+    "semver": "7.8.6",
+    "sql.js": "1.15.2",
+    "starlight-sidebar-topics": "0.9.0",
+    "unified": "11.0.5",
+    "unist-util-visit": "5.2.0",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.2",
+    "@types/semver": "7.8.0",
+    "@types/sql.js": "1.4.11",
+    "typescript": "7.0.2"
+  }
+}

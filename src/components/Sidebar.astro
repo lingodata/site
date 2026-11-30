@@ -1,0 +1,18 @@
+---
+// Sidebar with the sections of the current topic only. The spec selector lives in the header (Header.astro);
+// on small screens the sidebar is the mobile menu, so the selector is repeated at its top there.
+// Only used when the starlight-sidebar-topics plugin is on (see astro.config.mjs).
+import Default from '@astrojs/starlight/components/Sidebar.astro';
+import TopicsMenu from './TopicsMenu.astro';
+---
+
+<div class="md:sl-hidden ld-mobile-topics">
+  <TopicsMenu id="ld-topics-mobile" class="ld-topics-block" />
+</div>
+<Default><slot /></Default>
+
+<style>
+  .ld-mobile-topics {
+    margin-bottom: 1rem;
+  }
+</style>
