@@ -447,7 +447,7 @@ function specRow(model: Model, name: string): string | undefined {
   const first = spec.sections[0];
   const title = tableCell(spec.meta.title ?? spec.name);
   const titleCell = first ? `[${title}](${relativeHref('/', sitePageUrl(model.config, { spec: spec.name, page: first.slug }))})` : title;
-  const source = `${tableCell(spec.source.repo)}@${sha7(spec.source.sha)} · [Markdown](${spec.name}.md)`;
+  const source = `${tableCell(spec.source.repo)}@${sha7(spec.source.sha)} · [Markdown](${specUrlPath(model.config, spec.name).slice(1)}.md)`;
   const version = `${spec.meta.version ?? ''}${spec.meta.mcp !== undefined ? ` (MCP revision ${spec.meta.mcp})` : ''}`;
   return `| ${titleCell} | ${tableCell(version)} | ${tableCell(spec.meta.status ?? '')} | ${source} |`;
 }

@@ -8,8 +8,9 @@ const settings = JSON.parse(readFileSync('src/generated/astro.json', 'utf8')) as
   site: string;
   topics: { label: string; link: string }[];
   redirects: Record<string, string>;
+  movedRedirects: Record<string, string>;
 };
-const specs = JSON.parse(readFileSync('src/generated/specs.json', 'utf8')) as { name: string; version: string; status: string; link: string }[];
+const specs = JSON.parse(readFileSync('src/generated/specs.json', 'utf8')) as { name: string; version: string; status: string; link: string; markdown: string }[];
 
 const headerMenu = (page: Page) => page.locator('[data-topics-menu="ld-topics-header"]');
 const mobileMenu = (page: Page) => page.locator('[data-topics-menu="ld-topics-mobile"]');
@@ -85,12 +86,15 @@ test.describe('spec selector, desktop', () => {
   });
 
   test('the CRUD API topic keeps its groups in the sidebar', async ({ page }) => {
-    await page.goto('/http/overview/');
+    await page.goto('/crud/http/overview/');
     await expect(headerMenu(page).getByRole('button')).toHaveText(/CRUD API/);
     for (const group of ['Base', 'Extensions', 'Protocols']) {
       await expect(page.locator('#starlight__sidebar ul.top-level summary').getByText(group, { exact: true })).toBeVisible();
     }
     await expect(page.locator('#starlight__sidebar ul.top-level a[href^="/ecson/"]')).toHaveCount(0);
+    const hrefs = await sidebarLinks(page).evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+    expect(hrefs.length).toBeGreaterThan(8);
+    for (const h of hrefs) expect(h).toMatch(/^\/crud\/(base|async|metadata|relationships|schema|views|http|mcp)\/[^/]+\/$/);
   });
 
   test('on the home page it shows "Specs", with no current topic', async ({ page }) => {
@@ -115,7 +119,7 @@ test.describe('spec selector, mobile', () => {
     await menu.getByRole('button', { name: 'Specification: ECSON' }).click();
     await expect(menu.locator('a[aria-current="true"]')).toHaveText('ECSON');
     await menu.getByRole('link', { name: 'CRUD API' }).click();
-    await expect(page).toHaveURL(/\/base\/overview\/$/);
+    await expect(page).toHaveURL(/\/crud\/base\/overview\/$/);
   });
 
   test('Escape closes the selector, not the whole menu', async ({ page }) => {
@@ -143,8 +147,9 @@ test.describe('spec selector, mobile', () => {
 test.describe('redirects', () => {
   test.beforeEach(({}, info) => test.skip(info.project.name !== 'desktop', 'one project is enough'));
 
-  test('every spec has a redirect, generated from the config', () => {
-    expect(Object.keys(settings.redirects)).toEqual(specs.map((s) => `/${s.name}`));
+  test('every spec root and urlPrefix group has a redirect, generated from the config', () => {
+    expect(Object.keys(settings.redirects)).toEqual([...specs.map((s) => s.markdown.replace(/\.md$/, '')), '/crud']);
+    expect(settings.redirects['/crud']).toBe(specs.find((s) => s.name === 'base')!.link);
   });
 
   for (const [from, to] of Object.entries(settings.redirects)) {
@@ -164,6 +169,47 @@ test.describe('redirects', () => {
   });
 });
 
+test.describe('old URLs of the CRUD API specs', () => {
+  test.beforeEach(({}, info) => test.skip(info.project.name !== 'desktop', 'one project is enough'));
+
+  const crud = specs.filter((s) => s.link.startsWith('/crud/'));
+
+  test('every CRUD API spec moved under /crud, with its old root and pages redirected', () => {
+    expect(crud.map((s) => s.name)).toEqual(['base', 'async', 'metadata', 'relationships', 'schema', 'views', 'http', 'mcp']);
+    for (const s of crud) {
+      expect(settings.movedRedirects[`/${s.name}`]).toBe(s.link);
+      expect(settings.movedRedirects[`/${s.name}${s.link.slice(`/crud/${s.name}`.length)}`]).toBe(s.link);
+    }
+    for (const [from, to] of Object.entries(settings.movedRedirects)) if (from.endsWith('/')) expect(to).toBe(`/crud${from}`);
+  });
+
+  for (const [from, to] of Object.entries(settings.movedRedirects)) {
+    test(`${from} goes to ${to}`, async ({ page }) => {
+      await page.goto(from);
+      await page.waitForURL((u) => u.pathname === to);
+      await expect(page.locator('main h1')).toBeVisible();
+    });
+  }
+
+  test('an old link to a heading keeps its #hash', async ({ page }) => {
+    await page.goto('/base/general-rules/#312-fields');
+    await page.waitForURL((u) => u.pathname === '/crud/base/general-rules/');
+    expect(new URL(page.url()).hash).toBe('#312-fields');
+    await expect(page.locator('[id="312-fields"]')).toBeInViewport();
+  });
+
+  test('an old spec root without slash goes to the first page', async ({ page }) => {
+    await page.goto('/http');
+    await page.waitForURL((u) => u.pathname === '/crud/http/overview/');
+  });
+
+  test('the redirect page is not indexed and has a canonical link on the site URL', async ({ request }) => {
+    const html = await (await request.get('/base/terminology/')).text();
+    expect(html).toContain('<meta name="robots" content="noindex">');
+    expect(html).toContain(`<link rel="canonical" href="${settings.site}/crud/base/terminology/">`);
+  });
+});
+
 test.describe('title', () => {
   test.beforeEach(({}, info) => test.skip(info.project.name !== 'desktop', 'one project is enough'));
 
@@ -172,7 +218,7 @@ test.describe('title', () => {
     await page.goto('/');
     await expect(page).toHaveTitle('LingoData: open specifications for data interoperability');
     await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', 'LingoData');
-    await page.goto('/base/overview/');
+    await page.goto('/crud/base/overview/');
     await expect(page).toHaveTitle('Base · 1. Overview | LingoData');
     const llms = await (await request.get('/llms.txt')).text();
     expect(llms.startsWith('# LingoData\n')).toBe(true);
@@ -200,6 +246,16 @@ test.describe('home page', () => {
     await expect(page.getByRole('link', { name: /lingodata\/unquery/ })).toHaveAttribute('href', 'https://github.com/lingodata/unquery');
     await expect(page.getByRole('heading', { name: 'License' })).toBeVisible();
     await expect(page.locator('.ld-license')).toContainText('Apache License 2.0. Copyright 2026 Gustavo Gondim.');
+  });
+
+  test('links to the CRUD API point under /crud, never to the old URLs', async ({ page }) => {
+    await page.goto('/');
+    const hrefs = await page.locator('main a[href]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
+    const old = /^\/?(base|async|metadata|relationships|schema|views|http|mcp)(\/|\.md|$)/;
+    expect(hrefs.filter((h) => old.test(h))).toEqual([]);
+    expect(hrefs).toContain('/crud/base/overview/');
+    expect(hrefs).toContain('/crud/http/parameters/');
+    await expect(page.locator('.ld-diagram a.ld-node-top')).toHaveAttribute('href', '/crud/base/overview/');
   });
 
   test('does not scroll sideways', async ({ page }) => {

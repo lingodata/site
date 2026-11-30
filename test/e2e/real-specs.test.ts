@@ -74,6 +74,15 @@ test('real specs generate without errors', async (t) => {
   for (const p of ['public/llms.txt', 'public/llms-full.txt', 'public/lingodata.sqlite', 'src/content/docs/index.mdx', 'src/generated/specs.json']) {
     assert.ok(existsSync(join(root, p)), `${p} missing`);
   }
+  // The CRUD API specs live under /crud (urlPrefix of their nav topic); the others keep /<spec>.
+  const crud = ['base', 'async', 'metadata', 'relationships', 'schema', 'views', 'http', 'mcp'];
+  for (const s of manifest.specs as { name: string; url: string; markdown: string }[]) {
+    const url = crud.includes(s.name) ? `/crud/${s.name}/` : `/${s.name}/`;
+    assert.deepEqual([s.url, s.markdown], [url, `${url.slice(0, -1)}.md`], s.name);
+    assert.ok(existsSync(join(root, 'public', s.markdown)), `${s.markdown} missing`);
+    assert.ok(existsSync(join(root, 'src/content/docs', url)), `pages of ${s.name} missing`);
+  }
+  for (const name of crud) assert.ok(existsSync(join(root, 'public', name, 'index.html')), `redirect page /${name}/ missing`);
 });
 
 test('the CLI also runs under bun', (t) => {

@@ -309,6 +309,9 @@ test('a urlPrefix moves the pages of its specs under it', () => {
     link: '/grp/beta/intro/',
     items: [{ label: 'Beta', collapsed: true, items: [{ label: '1. Intro', link: '/grp/beta/intro/' }] }],
   });
+  const home = f.get('src/content/docs/index.md')!;
+  assert.ok(home.includes('](grp/beta/intro/) |'), home);
+  assert.ok(home.includes('· [Markdown](grp/beta.md)'), home);
   assert.deepEqual(JSON.parse(f.get('src/generated/specs.json')!).map((s: { link: string; markdown: string }) => [s.link, s.markdown]), [
     ['/alpha/overview/', '/alpha.md'],
     ['/grp/beta/intro/', '/grp/beta.md'],
