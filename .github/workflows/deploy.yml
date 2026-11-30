@@ -1,8 +1,8 @@
 # Builds the site in remote mode (sparse clones of the spec repositories) and publishes it on GitHub Pages,
 # at https://lingodata.3gr.am. The custom domain comes from Settings > Pages: Actions deployments ignore a CNAME file.
 #
-# Private spec repositories: set the LINGODATA_SOURCES_TOKEN secret (a fine-grained token with read access to
-# their contents). Without it, only public repositories can be cloned.
+# Private spec repositories (lingodata/ecson, unquery, estype, until their libraries are on npm) are cloned with
+# read-only deploy keys stored as the LINGODATA_DEPLOY_KEY_<REPO> secrets.
 # Spec repositories trigger a rebuild with a repository_dispatch event of type "specs-updated".
 name: Deploy
 
@@ -39,16 +39,26 @@ jobs:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
 
+      # Private spec repositories are read with read-only deploy keys, one per repository (GitHub requires a
+      # distinct key per repository): secrets LINGODATA_DEPLOY_KEY_<REPO>. Each HTTPS clone URL is rewritten to an
+      # SSH host alias that uses its key. Repositories without a key are cloned over HTTPS (public ones).
       - name: Access to private spec repositories
         env:
-          TOKEN: ${{ secrets.LINGODATA_SOURCES_TOKEN }}
+          KEY_ECSON: ${{ secrets.LINGODATA_DEPLOY_KEY_ECSON }}
+          KEY_UNQUERY: ${{ secrets.LINGODATA_DEPLOY_KEY_UNQUERY }}
+          KEY_ESTYPE: ${{ secrets.LINGODATA_DEPLOY_KEY_ESTYPE }}
         run: |
-          if [ -n "$TOKEN" ]; then
-            git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
-            echo "Cloning spec repositories with LINGODATA_SOURCES_TOKEN."
-          else
-            echo "LINGODATA_SOURCES_TOKEN not set: only public spec repositories can be cloned."
-          fi
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          for repo in ecson unquery estype; do
+            var="KEY_$(echo "$repo" | tr a-z A-Z)"
+            key="${!var}"
+            if [ -z "$key" ]; then echo "No deploy key for lingodata/$repo: HTTPS clone (public only)."; continue; fi
+            printf '%s\n' "$key" > ~/.ssh/lingodata-$repo && chmod 600 ~/.ssh/lingodata-$repo
+            printf 'Host github-lingodata-%s\n  HostName github.com\n  User git\n  IdentityFile ~/.ssh/lingodata-%s\n  IdentitiesOnly yes\n' "$repo" "$repo" >> ~/.ssh/config
+            git config --global url."git@github-lingodata-$repo:lingodata/$repo".insteadOf "https://github.com/lingodata/$repo"
+            echo "lingodata/$repo: deploy key."
+          done
 
       - name: Build (generate, astro build, check links)
         run: bun run build

@@ -57,3 +57,4 @@ Site v1. Detalhes em [docs/changelog/2026-11-06-site-v1.md](docs/changelog/2026-
 - Saídas: site Starlight (48 páginas, 0 links quebrados), Markdown por spec, `llms.txt`, `llms-full.txt`, `lingodata.sqlite` e `manifest.json`.
 - Build real com 10 specs, 405 regras e 337 referências; 2 avisos de conteúdo em Views.
 - Documentação: README, `docs/decisions.md` e `docs/sqlite-schema.md`.
+- 2026-11-30: deploy com deploy keys só de leitura para os repos privados das specs (no lugar do token)

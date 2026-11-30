@@ -149,7 +149,7 @@ Sem `src/home/index.mdx`, o gerador volta à home antiga, em Markdown (`index.md
 
 O workflow `.github/workflows/deploy.yml` gera o site no modo remoto (clones esparsos), com `LINGODATA_SITE_URL=https://lingodata.3gr.am`, e publica o `dist/` com `actions/upload-pages-artifact` e `actions/deploy-pages`. Gatilhos: push no `main`, `workflow_dispatch` (botão "Run workflow") e `repository_dispatch` do tipo `specs-updated`.
 
-Repositórios privados: com o secret `LINGODATA_SOURCES_TOKEN`, o workflow configura `git config url."https://x-access-token:<token>@github.com/".insteadOf "https://github.com/"`, e os clones usam o token sem mudar o gerador. Sem o secret, só clona repositórios públicos (e falha na hora num privado, com `GIT_TERMINAL_PROMPT=0`). Enquanto `lingodata/ecson`, `lingodata/estype` e `lingodata/unquery` forem privados, o secret é obrigatório.
+Repositórios privados: enquanto `lingodata/ecson`, `lingodata/estype` e `lingodata/unquery` forem privados, cada um tem uma deploy key só de leitura (título "lingodata/site build (read-only)"), cuja chave privada fica no secret `LINGODATA_DEPLOY_KEY_<REPO>` deste repositório (o GitHub exige uma chave por repositório). O workflow grava cada chave, cria um host SSH por repositório e reescreve `https://github.com/lingodata/<repo>` para ele com `git config url.<...>.insteadOf`, sem mudar o gerador. Repositório sem chave é clonado por HTTPS (só os públicos; com `GIT_TERMINAL_PROMPT=0` um privado falha na hora). As deploy keys exigem a opção da org `lingodata` que as permite (ligada em 2026-11-30). Quando as libs ficarem públicas, as chaves e os secrets podem sair.
 
 O que fazer uma vez, no GitHub e no Cloudflare, nesta ordem (o GitHub pede o domínio nas configurações antes do DNS, para ninguém publicar outro site no subdomínio):
 
@@ -157,7 +157,7 @@ O que fazer uma vez, no GitHub e no Cloudflare, nesta ordem (o GitHub pede o dom
 2. Em Settings > Pages > Custom domain: `lingodata.3gr.am`, e salve. Na publicação por Actions, o GitHub ignora o arquivo `CNAME` do build: o domínio vale pelo que está nas configurações. O `static/CNAME` fica como registro do domínio e para outros hospedeiros.
 3. No Cloudflare (zona `3gr.am`): registro `CNAME` com nome `lingodata` e destino `lingodata.github.io`, em modo **DNS only** (nuvem cinza, sem proxy), para o GitHub emitir o certificado HTTPS. Confira com `dig lingodata.3gr.am +noall +answer`.
 4. Quando o certificado sair, marque **Enforce HTTPS** em Settings > Pages. Opcional: verifique o domínio `3gr.am` na organização (Settings > Pages da org `lingodata`) para impedir que outro repositório o use.
-5. Crie um token fine-grained com acesso de leitura a **Contents** dos repositórios privados das specs (dono `lingodata`: `ecson`, `estype`, `unquery`) e grave-o em Settings > Secrets and variables > Actions como `LINGODATA_SOURCES_TOKEN`. Quando as libs ficarem públicas, o secret pode sair.
+5. Para cada repositório privado das specs: gere um par `ed25519`, adicione a chave pública como deploy key só de leitura (`gh repo deploy-key add <pub> -R lingodata/<repo>`) e grave a privada como `LINGODATA_DEPLOY_KEY_<REPO>` (`gh secret set ... -R lingodata/site < <chave>`). Feito em 2026-11-30 para `ecson`, `unquery` e `estype`.
 6. Rode o workflow uma vez (Actions > Deploy > Run workflow) ou faça push no `main`.
 7. Para os repositórios das specs dispararem a publicação: num workflow de cada um, `gh api repos/lingodata/site/dispatches -f event_type=specs-updated`, com um token que tenha escrita em **Contents** de `lingodata/site`.
 
