@@ -80,6 +80,38 @@ test('empty legacyLinks is accepted', () => {
   assert.deepEqual(loadConfig(file).legacyLinks, []);
 });
 
+test('urlPrefix: lowercase URL path segments on any nav group', () => {
+  const nav = (prefix: string) => `${SITE}nav:\n  - label: A\n    specs: [alpha]\n  - label: G\n    urlPrefix: ${prefix}\n    groups:\n      - label: B\n        specs: [beta]\nspecs:\n${SPEC('alpha')}${SPEC('beta')}`;
+  assert.equal(loadConfig(tempConfig(nav('crud'))).nav[1]!.urlPrefix, 'crud');
+  assert.equal(loadConfig(tempConfig(nav('api/v1'))).nav[1]!.urlPrefix, 'api/v1');
+  for (const bad of ['/crud', 'crud/', 'Crud', 'a//b', '""', '1x y']) {
+    assert.throws(() => loadConfig(tempConfig(nav(bad))), (e: unknown) => e instanceof ConfigError && /nav\[1\]: "urlPrefix" must be lowercase URL path segments/.test(e.message), bad);
+  }
+});
+
+test('urlPrefix: URL paths of specs, old roots of moved specs and prefixed groups must not overlap', () => {
+  const cfg = (navYaml: string, names: string[]) => tempConfig(`${SITE}nav:\n${navYaml}specs:\n${names.map(SPEC).join('')}`);
+  // A group prefix equal to a spec path; a spec moved under another spec; a group at the old root of a moved spec.
+  assert.throws(
+    () => loadConfig(cfg('  - label: A\n    specs: [alpha]\n  - label: G\n    urlPrefix: alpha\n    specs: [beta]\n', ['alpha', 'beta'])),
+    (e: unknown) => e instanceof ConfigError && /URL path \/alpha of spec "alpha" overlaps \/alpha\/beta of spec "beta"/.test(e.message) && /URL path \/alpha of nav group "G" is inside \/alpha of spec "alpha"/.test(e.message),
+  );
+  assert.throws(
+    () => loadConfig(cfg('  - label: G\n    urlPrefix: beta\n    specs: [alpha]\n  - label: B\n    specs: [beta]\n', ['alpha', 'beta'])),
+    (e: unknown) => e instanceof ConfigError && /URL path \/beta\/alpha of spec "alpha" overlaps \/beta of spec "beta"/.test(e.message),
+  );
+  assert.throws(
+    () => loadConfig(cfg('  - label: G\n    urlPrefix: x\n    specs: [alpha]\n  - label: H\n    urlPrefix: x\n    specs: [beta]\n', ['alpha', 'beta'])),
+    (e: unknown) => e instanceof ConfigError && /URL path \/x of nav group "G" is also the path of nav group "H"/.test(e.message),
+  );
+  assert.throws(
+    () => loadConfig(cfg('  - label: G\n    urlPrefix: grp\n    specs: [alpha]\n  - label: H\n    urlPrefix: alpha\n    specs: [beta]\n', ['alpha', 'beta'])),
+    (e: unknown) => e instanceof ConfigError && /URL path \/alpha of nav group "H" is inside \/alpha of old URL path of spec "alpha"/.test(e.message),
+  );
+  const ok = loadConfig(cfg('  - label: A\n    specs: [alpha]\n  - label: G\n    urlPrefix: grp\n    specs: [beta]\n', ['alpha', 'beta']));
+  assert.equal(ok.nav[1]!.urlPrefix, 'grp');
+});
+
 test('gitBase and baseSpec have defaults', () => {
   const file = tempConfig(`${SITE}nav:\n  - label: A\n    specs: [alpha]\nspecs:\n${SPEC('alpha')}`);
   const config = loadConfig(file);

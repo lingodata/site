@@ -9,6 +9,11 @@ export interface NavGroup {
   specs?: string[];
   groups?: NavGroup[];
   collapsed?: boolean;
+  /**
+   * URL path segments (`crud`) put before the URLs of every spec under this group, after the prefixes of its
+   * parent groups: `/crud/base/overview/` instead of `/base/overview/`. `/crud` redirects to the group's first page.
+   */
+  urlPrefix?: string;
 }
 
 export interface SpecConfig {
@@ -168,7 +173,7 @@ export interface ReferenceRow {
    * (`rule`, `rule-ref`), the anchored heading's number or else the page's section number (`link`).
    */
   toSection?: string;
-  /** Root-relative site URL of the target (`/<spec>/<page>/#anchor`). */
+  /** Root-relative site URL of the target (`<spec URL path>/<page>/#anchor`). */
   toUrl: string;
 }
 

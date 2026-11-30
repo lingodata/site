@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
+import { movedSpecs, prefixedGroups, specUrlPath } from './hrefs.ts';
 import type { Config, NavGroup, SpecConfig } from './types.ts';
 
 export class ConfigError extends Error {
@@ -8,6 +9,8 @@ export class ConfigError extends Error {
 
 const DEFAULT_GIT_BASE = 'https://github.com/';
 const DEFAULT_BASE_SPEC = 'base';
+/** `urlPrefix`: one or more lowercase URL path segments, without leading or trailing slash (`crud`, `api/v1`). */
+const URL_PREFIX = /^[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)*$/;
 
 type Obj = Record<string, unknown>;
 
@@ -63,11 +66,44 @@ function parseNav(problems: string[], raw: unknown, where: string, used: string[
       if (typeof item.collapsed === 'boolean') group.collapsed = item.collapsed;
       else problems.push(`${at}: "collapsed" must be a boolean`);
     }
+    if (item.urlPrefix !== undefined) {
+      if (typeof item.urlPrefix === 'string' && URL_PREFIX.test(item.urlPrefix)) group.urlPrefix = item.urlPrefix;
+      else problems.push(`${at}: "urlPrefix" must be lowercase URL path segments without leading or trailing "/" (got ${JSON.stringify(item.urlPrefix)})`);
+    }
     if (group.specs === undefined && group.groups === undefined) {
       problems.push(`${at}: needs "specs" or "groups"`);
     }
     return group;
   });
+}
+
+function underOrAt(path: string, root: string): boolean {
+  return path === root || path.startsWith(`${root}/`);
+}
+
+/**
+ * URL layout problems: every spec owns its URL path and everything under it, and so does the old root of a spec
+ * moved by a `urlPrefix` (its redirect pages live there). A group prefix path is a redirect page of its own, so it
+ * must be unique and outside every spec path and old root.
+ */
+function urlProblems(config: Pick<Config, 'nav' | 'specs'>): string[] {
+  const problems: string[] = [];
+  const owned = [
+    ...config.specs.filter((s) => s.name !== '').map((s) => ({ path: specUrlPath(config, s.name), what: `spec "${s.name}"` })),
+    ...movedSpecs(config).map((m) => ({ path: m.from.slice(0, -1), what: `old URL path of spec "${m.spec}"` })),
+  ];
+  owned.forEach((a, i) => {
+    for (const b of owned.slice(i + 1)) {
+      if (underOrAt(a.path, b.path) || underOrAt(b.path, a.path)) problems.push(`URL path ${a.path} of ${a.what} overlaps ${b.path} of ${b.what}`);
+    }
+  });
+  const groups = prefixedGroups(config.nav);
+  groups.forEach((g, i) => {
+    const what = `nav group "${g.group.label}"`;
+    for (const o of owned) if (underOrAt(g.path, o.path)) problems.push(`URL path ${g.path} of ${what} is inside ${o.path} of ${o.what}`);
+    for (const other of groups.slice(i + 1)) if (other.path === g.path) problems.push(`URL path ${g.path} of ${what} is also the path of nav group "${other.group.label}"`);
+  });
+  return problems;
 }
 
 /** Loads and validates the config. Collects every problem, then throws one ConfigError. */
@@ -134,6 +170,8 @@ export function loadConfig(path: string): Config {
   for (const name of new Set(used.filter((n, i) => used.indexOf(n) !== i))) {
     problems.push(`spec "${name}" appears more than once in nav`);
   }
+
+  problems.push(...urlProblems({ nav, specs }));
 
   const legacyLinks: { from: string; to: string }[] = [];
   if (doc.legacyLinks !== undefined) {
