@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-30: repository in English and the CRUD API under /crud
+
+Details in [docs/changelog/2026-11-30-english-crud-root.md](docs/changelog/2026-11-30-english-crud-root.md).
+
+- README, CHANGELOG and `docs/` translated to English.
+- `urlPrefix` on `nav` items; the CRUD API specs live under `/crud` (`/crud/base/overview/`), and `/crud` redirects to the first page of Base.
+- Old URLs (`/base/...` and the other CRUD API specs, inner pages included) redirect to the new ones and keep the `#hash`.
+- Links, selector, home, per-spec Markdown (`/crud/base.md`), `llms.txt`, SQLite and manifest follow the new URLs.
+
 ## 2026-11-30: top bar selector, new home page, and GitHub Pages
 
 Details in [docs/changelog/2026-11-30-navbar-home-pages.md](docs/changelog/2026-11-30-navbar-home-pages.md).
