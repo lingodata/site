@@ -39,7 +39,8 @@ for (const w of review.warnings) console.warn(`[lingodata] ${w}`);
 
 export default defineConfig({
   ...(site ? { site } : {}),
-  // Spec roots (/ecson) to each spec's first page: a static page with meta refresh and canonical link.
+  // Spec roots (/ecson, /crud/base) and urlPrefix group roots (/crud) to their first page: a static page with meta
+  // refresh and canonical link. The old URLs of moved specs are redirect pages the generator writes to public/.
   redirects: generated?.redirects ?? {},
   integrations: [
     mermaid(),

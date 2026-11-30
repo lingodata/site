@@ -11,6 +11,8 @@ nav:
   - label: UnQuery
     specs: [unquery]
   - label: CRUD API
+    # Every CRUD API spec lives under /crud (/crud/base/overview/); /crud redirects to the first page.
+    urlPrefix: crud
     groups:
       - label: Base
         specs: [base]
