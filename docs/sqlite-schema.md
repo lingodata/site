@@ -4,7 +4,7 @@ The generator writes `public/lingodata.sqlite`, published together with the site
 
 **It is not a stable contract in this version.** Tables, columns, and values may change between generator versions without notice. Anyone who depends on the file should check the `generator` row of the `build` table.
 
-The file is generated from scratch on every run, with `sql.js`. Missing values are `NULL`. All URLs are absolute from the site root (`/alpha/rules/#ALPHA_TWO`), without the site address.
+The file is generated from scratch on every run, with `sql.js`. Missing values are `NULL`. All URLs are absolute from the site root (`/alpha/rules/#ALPHA_TWO`, `/crud/base/general-rules/#NOT_FOUND`), without the site address. They follow the URL path of each spec, which includes the `urlPrefix` of its `nav` groups (`/crud/base` for Base).
 
 ## Tables
 
@@ -21,6 +21,8 @@ One row per configured spec.
 - `source_mode`: `local` (directory on disk) or `remote` (cached clone).
 - `dirty`: 1 if the local origin had uncommitted changes.
 - `position`: configuration order, starting at 0.
+- `url`: URL path of the spec, which redirects to its first page (`/ecson/`, `/crud/base/`).
+- `markdown`: the spec as one Markdown file (`/ecson.md`, `/crud/base.md`).
 
 ### spec_dependencies
 
@@ -80,7 +82,7 @@ One row per error or Warning code defined in a spec: the first cell of a table w
 - `heading`: number of the nearest numbered heading (`3.4.4`).
 - `position`: order of definition across the whole database, starting at 0.
 - `file`, `line`: file (relative to the origin repository) and line of the definition.
-- `url`: page and anchor of the definition (`/base/general-rules/#NOT_FOUND`).
+- `url`: page and anchor of the definition (`/crud/base/general-rules/#NOT_FOUND`).
 
 ### refs
 

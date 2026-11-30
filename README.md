@@ -86,15 +86,16 @@ LINGODATA_REVIEW=1 LINGODATA_HYPOTHESIS_GROUP=myRNybBr LINGODATA_SITE_URL=https:
 
 In `dist/` (publication):
 
-- `/<spec>/<slug>/`: one page per section (`03-general-rules.md` becomes `/base/general-rules/`). The tab title and the title in search results carry the spec's `refName` (`Base · 1. Overview`); the page title (H1) stays as in the source.
+- `<spec URL path>/<slug>/`: one page per section (`03-general-rules.md` of Base becomes `/crud/base/general-rules/`). The URL path of a spec is `/<spec>` (`/ecson`), after the `urlPrefix` of its `nav` groups when they have one (`/crud/base`, see "Configuration"). The tab title and the title in search results carry the spec's `refName` (`Base · 1. Overview`); the page title (H1) stays as in the source.
 - `/`: the home page (see "Home page").
-- `/<spec>/`: redirects to the first page of the spec (`/ecson/` goes to `/ecson/introduction/`, `/base/` to `/base/overview/`). These are static pages from Astro's `redirects`, with `meta refresh`, `link rel="canonical"` on the site URL, and a link to the destination. The generator builds the list from `specs` (the first section of each spec) and writes it to `src/generated/astro.json`; nothing is written by hand. It works with and without a trailing slash (GitHub Pages takes `/ecson` to `/ecson/`).
-- `/<spec>.md`: the whole spec in plain Markdown.
+- `<spec URL path>/`: redirects to the first page of the spec (`/ecson/` goes to `/ecson/introduction/`, `/crud/base/` to `/crud/base/overview/`), and each `urlPrefix` path to the first page of its group (`/crud/` goes to `/crud/base/overview/`). These are static pages from Astro's `redirects`, with `meta refresh`, `link rel="canonical"` on the site URL, and a link to the destination. The generator builds the list from `specs` and `nav` (the first section of each spec and group) and writes it to `src/generated/astro.json`; nothing is written by hand. It works with and without a trailing slash (GitHub Pages takes `/ecson` to `/ecson/`).
+- Old URLs of the specs a `urlPrefix` moved: `/<spec>` and every old page `/<spec>/<slug>/` (`/base/`, `/base/general-rules/`) redirect to the new URL (`/crud/base/overview/`, `/crud/base/general-rules/`). The generator writes these pages to `public/` from the configuration (list in `movedRedirects` of `src/generated/astro.json`). Besides the `meta refresh`, `noindex`, canonical link, and link of Astro's pages, a script keeps the `#hash`, which a `meta refresh` drops, so `/base/general-rules/#312-fields` lands on the heading. They are not in the sitemap.
+- `<spec URL path>.md`: the whole spec in plain Markdown (`/ecson.md`, `/crud/base.md`). Links to other specs are relative to each file (`../ecson.md#...` from `/crud/http.md`).
 - `/llms.txt` and `/llms-full.txt`: index and full content for language models.
 - `/lingodata.sqlite`: database with specs, sections, headings, rules, and references (schema in `docs/sqlite-schema.md`).
-- `/manifest.json`: origin of each spec (repository, ref, sha, mode, `dirty` flag) and generation time.
+- `/manifest.json`: URL path and Markdown file of each spec, its origin (repository, ref, sha, mode, `dirty` flag), and generation time.
 
-The generator writes to `src/content/docs/` (pages), `src/generated/` (`astro.json`, with title, URL, sidebar topics, and redirects; `specs.json`, with the version, status, and first page of each spec, read by the home page; and `report.json`) and `public/` (the files above). These paths, plus `.cache/`, `dist/`, and `.astro/`, are ignored by git. The generator never writes to the spec directories.
+The generator writes to `src/content/docs/` (pages), `src/generated/` (`astro.json`, with title, URL, sidebar topics, redirects, and the redirects of moved specs; `specs.json`, with the version, status, and first page of each spec, read by the home page; and `report.json`) and `public/` (the files above). These paths, plus `.cache/`, `dist/`, and `.astro/`, are ignored by git. The generator never writes to the spec directories.
 
 `public/` is erased and rebuilt on every generation. Static files written by hand, such as `favicon.svg` and `CNAME`, live in `static/` (versioned) and are copied to `public/` on every generation, with the same relative path. A file in `static/` with the path of a generated file (for example `static/llms.txt`) is an error.
 
@@ -108,7 +109,8 @@ The generator writes to `src/content/docs/` (pages), `src/generated/` (`astro.js
   - Inside a topic, `groups` become sidebar groups (with optional `collapsed`). An item with a single spec and no subgroups lists the sections directly; with several specs, each spec becomes a group with its `refName`.
   - The home page does not belong to any topic: it uses Starlight's `splash` template, with no sidebar, and lists all the specs, grouped by the same `nav` tree (see "Home page").
   - To change the division (for example, take `async` out of the CRUD API), just edit `nav` and `specs`; no topic is fixed in the code.
-- `specs`: list with, for each spec, `name` (used in the URL and equal to the `name` in `spec.yaml`), `refName` (name used in textual references, such as `Base`), `repo` (`owner/name`), `path` (directory of the spec inside the repository), and `ref` (branch or tag).
+  - `urlPrefix` (optional, on any item): lowercase URL path segments without leading or trailing `/` (`crud`, `api/v1`), put before the URL of every spec under the item, after the prefixes of its parent items. The CRUD API topic has `urlPrefix: crud`, so its specs live in `/crud/base/`, `/crud/http/`, and so on, and `/crud` redirects to the first page of the topic. The old URLs (`/base/...`) keep working, as redirect pages on the site and as links in the spec sources. The configuration rejects overlapping paths: a spec inside another spec's path, a prefix equal to a spec path or to the old root of a moved spec, and two items with the same prefix path.
+- `specs`: list with, for each spec, `name` (last segment of its URL path and equal to the `name` in `spec.yaml`), `refName` (name used in textual references, such as `Base`), `repo` (`owner/name`), `path` (directory of the spec inside the repository), and `ref` (branch or tag).
 - `baseSpec`: name of the spec that plays the role of Base when checking the `base` field of the others (default: `base`).
 - `gitBase`: prefix of the clone addresses (default: `https://github.com/`).
 - `legacyLinks`: map from old links (site 0.1) to the new paths, a list of `{ from, to }`. An exact match is tried first; then the longest path prefix applies, keeping the remainder and the hash. The map may be empty.
@@ -123,7 +125,7 @@ legacyLinks:
     to: /base/general-rules/
 ```
 
-With it, `/base/general/#313-resource-ids` becomes `/base/general-rules/#313-resource-ids`.
+With it, `/base/general/#313-resource-ids` becomes `/base/general-rules/#313-resource-ids` (and then `/crud/base/general-rules/#313-resource-ids`, since a `urlPrefix` moved Base: the map may name the old or the new URLs).
 
 ## Spec selector
 
@@ -207,8 +209,8 @@ Each rule is a ```` ```yaml rule ```` block with `code`, `requirement`, and `tex
   The definition itself does not become a link. Tables with another header (such as HTTP's `Error code | Status`, which maps Base codes) only cite the codes, which become links to the definition.
 - `section N` (singular) becomes a link to the section of the current spec; `Spec section N` points to another spec. Plural lists (`sections 3 and 4`) stay as text.
 - Nothing is transformed inside existing links, code blocks, or right after `RFC <n>,` (citation of another document).
-- Internal links in the text (`/base/terminology/#slug`, `#anchor`) are checked against the index; the old ones go through the `legacyLinks` map.
-- Relative links only apply to section files of the spec itself (`02-rules.md#21-ids`): they become the section page link on the site and the anchor in plain Markdown. Between specs, use `/<spec>/<page>/#anchor`.
+- Internal links in the text (`/base/terminology/#slug`, `#anchor`) are checked against the index; the old ones go through the `legacyLinks` map. A spec moved by a `urlPrefix` takes both its old and its new URL (`/base/overview/` and `/crud/base/overview/`), so the spec sources do not depend on the site layout.
+- Relative links only apply to section files of the spec itself (`02-rules.md#21-ids`): they become the section page link on the site and the anchor in plain Markdown. Between specs, use `/<spec>/<page>/#anchor` (or the URL path of the spec on the site, such as `/crud/base/<page>/`).
 - The `mcp` field of `spec.yaml` (MCP revision) appears in the page footer and in the version column of the home page, and in the header of the plain Markdown.
 
 ## More documentation
