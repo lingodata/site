@@ -1,119 +1,119 @@
-# LingoData: site das specs
+# LingoData: specs site
 
-Site, gerador e saídas (site Starlight, SQLite, markdown por spec e `llms.txt`) das specs da família LingoData: ECSON, ESType, UnQuery e CRUD API (Base, extensões e protocolos).
+Site, generator, and outputs (Starlight site, SQLite, per-spec markdown, and `llms.txt`) of the LingoData family of specs: ECSON, ESType, UnQuery, and CRUD API (Base, extensions, and protocols).
 
-As specs vivem nos repositórios de cada família; este repositório as reúne por clone parcial, por spec e por ref. O gerador lê as specs, valida o conteúdo, resolve as referências entre regras e seções e escreve os arquivos que o Astro (Starlight) transforma em site. Design: `docs/superpowers/specs/`.
+The specs live in the repositories of each family; this repository gathers them through a partial clone, per spec and per ref. The generator reads the specs, validates the content, resolves the references between rules and sections, and writes the files that Astro (Starlight) turns into a site. Design: `docs/superpowers/specs/`.
 
-## Requisitos
+## Requirements
 
-- Node 24 ou Bun 1.3.3 ou mais recente. Tudo roda nos dois, inclusive numa máquina só com Bun: os scripts chamam `node`, e o `bun run` aponta `node` para o próprio Bun quando não há Node instalado. O Bun 1.2 roda o gerador, mas não o `astro build` (falta `DecompressionStream`, que chegou no Bun 1.3.3).
-- git. No modo remoto, o git precisa ter acesso aos repositórios das specs (`lingodata/ecson`, `lingodata/estype`, `lingodata/unquery`, `lingodata/crud`); os três primeiros são privados até as bibliotecas saírem no npm.
+- Node 24 or Bun 1.3.3 or newer. Everything runs on both, including on a machine with only Bun: the scripts call `node`, and `bun run` points `node` to Bun itself when Node is not installed. Bun 1.2 runs the generator, but not `astro build` (it lacks `DecompressionStream`, which arrived in Bun 1.3.3).
+- git. In remote mode, git needs access to the spec repositories (`lingodata/ecson`, `lingodata/estype`, `lingodata/unquery`, `lingodata/crud`); the first three are private until the libraries are published on npm.
 
-## Instalação
+## Installation
 
 ```bash
 bun install
 ```
 
-## Comandos
+## Commands
 
-Modo local (lê a árvore de trabalho de checkouts locais, em `<dir>/<owner>/<name>`):
+Local mode (reads the working tree of local checkouts, in `<dir>/<owner>/<name>`):
 
 ```bash
 LINGODATA_SOURCE_ROOT=~/repos bun run build
 ```
 
-O `build` encadeia vários comandos, então a variável de ambiente é a forma de escolher o modo local nele. A opção `--source-root` serve para o gerador chamado direto (`bun run generate --source-root ~/repos`).
+`build` chains several commands, so the environment variable is the way to choose local mode in it. The `--source-root` option is for calling the generator directly (`bun run generate --source-root ~/repos`).
 
-Modo remoto (sem `LINGODATA_SOURCE_ROOT`): um clone raso, parcial e esparso por repositório e commit, com os diretórios de todas as specs daquele repositório, guardado em `.cache/sources/<repo>/<sha>` (`lingodata/crud` vira `lingodata_crud`) e reaproveitado enquanto o sha da ref não muda e o clone cobre os diretórios pedidos. As 11 specs atuais fazem 4 clones (`lingodata/ecson`, `lingodata/estype`, `lingodata/unquery` e `lingodata/crud`).
+Remote mode (without `LINGODATA_SOURCE_ROOT`): one shallow, partial, sparse clone per repository and commit, with the directories of all the specs in that repository, stored in `.cache/sources/<repo>/<sha>` (`lingodata/crud` becomes `lingodata_crud`) and reused as long as the ref's sha does not change and the clone covers the requested directories. The 11 current specs make 4 clones (`lingodata/ecson`, `lingodata/estype`, `lingodata/unquery`, and `lingodata/crud`).
 
 ```bash
 bun run build
 ```
 
-Os demais comandos:
+The other commands:
 
-- `bun run dev`: gera e abre o servidor de desenvolvimento do Astro (aceita `LINGODATA_SOURCE_ROOT`).
-- `bun run preview`: serve o `dist/` já construído.
-- `bun run generate`: só a etapa do gerador, sem o Astro.
-- `bun run check-links`: confere os links internos de `dist/`.
-- `bun run test`: testes unitários (`test/run.ts` roda `test/*.test.ts` com `node --test` no Node e com `bun test` no Bun).
-- `bun run test:e2e`: teste de ponta a ponta com as specs reais (precisa dos checkouts locais; também confere a execução sob Bun) e, em seguida, os testes de navegador com Playwright (`test/browser/*.spec.ts`): seletor de specs no desktop e no celular, redirecionamentos, título e home. Ver "Testes de navegador".
-- `bun run typecheck`: verificação de tipos (`tsc --noEmit`).
-- `bun src/generator/cli.ts generate`: o mesmo gerador executado pelo Bun, com saída idêntica à do Node.
+- `bun run dev`: generates and opens the Astro development server (accepts `LINGODATA_SOURCE_ROOT`).
+- `bun run preview`: serves the already built `dist/`.
+- `bun run generate`: only the generator step, without Astro.
+- `bun run check-links`: checks the internal links of `dist/`.
+- `bun run test`: unit tests (`test/run.ts` runs `test/*.test.ts` with `node --test` on Node and with `bun test` on Bun).
+- `bun run test:e2e`: end-to-end test with the real specs (needs the local checkouts; it also checks execution under Bun) and then the browser tests with Playwright (`test/browser/*.spec.ts`): spec selector on desktop and mobile, redirects, title, and home. See "Browser tests".
+- `bun run typecheck`: type checking (`tsc --noEmit`).
+- `bun src/generator/cli.ts generate`: the same generator run by Bun, with output identical to Node's.
 
-`bun run build` encadeia `generate`, `astro build` e `check-links dist`. Um erro de validação ou um link quebrado interrompe o build.
+`bun run build` chains `generate`, `astro build`, and `check-links dist`. A validation error or a broken link stops the build.
 
-### Opções do gerador
+### Generator options
 
-`cli.ts generate [--root <dir>] [--config <arquivo>] [--source-root <dir>] [--site-url <url>]`
+`cli.ts generate [--root <dir>] [--config <file>] [--source-root <dir>] [--site-url <url>]`
 
-- `--root`: raiz do repositório do site, onde as saídas são escritas (padrão: diretório atual).
-- `--config`: arquivo de configuração (padrão: `<root>/specs.config.yaml`).
-- `--source-root`: lê as specs de checkouts locais (variável `LINGODATA_SOURCE_ROOT`); sem ela, usa clones esparsos.
-- `--site-url`: sobrepõe `site.url` da configuração (variável `LINGODATA_SITE_URL`).
+- `--root`: root of the site repository, where the outputs are written (default: current directory).
+- `--config`: configuration file (default: `<root>/specs.config.yaml`).
+- `--source-root`: reads the specs from local checkouts (variable `LINGODATA_SOURCE_ROOT`); without it, uses sparse clones.
+- `--site-url`: overrides `site.url` from the configuration (variable `LINGODATA_SITE_URL`).
 
-`cli.ts check-links [dist]` confere os links internos do site construído (padrão: `dist`).
+`cli.ts check-links [dist]` checks the internal links of the built site (default: `dist`).
 
-### URL do site
+### Site URL
 
-- O gerador resolve a URL nesta ordem: `--site-url`, `LINGODATA_SITE_URL`, `site.url`. Ela precisa ser vazia ou uma URL `http(s)` absoluta.
-- A URL resolvida vai para o `llms.txt` e para `src/generated/astro.json`, de onde o `astro.config.mjs` tira o `site` do Astro. Assim `--site-url` e a variável têm o mesmo efeito.
-- No `bun run build`, use a variável (`LINGODATA_SITE_URL=https://... bun run build`), porque o comando encadeia vários passos. Com o gerador chamado direto, vale `bun run generate --site-url https://...` seguido de `astro build`.
-- Se `LINGODATA_SITE_URL` estiver definida no `astro build` com valor diferente do usado pelo gerador, o build para com uma mensagem pedindo para gerar de novo.
-- Sem URL, o `llms.txt` usa caminhos a partir da raiz e o Astro pula o sitemap.
-- A URL publicada é `https://lingodata.3gr.am` (em `site.url`), sem caminho base. O domínio vai em `static/CNAME`, copiado para `public/CNAME` e daí para `dist/CNAME`; na publicação por GitHub Actions o GitHub ignora esse arquivo e usa o domínio das configurações do Pages (ver "Publicação").
+- The generator resolves the URL in this order: `--site-url`, `LINGODATA_SITE_URL`, `site.url`. It must be empty or an absolute `http(s)` URL.
+- The resolved URL goes into `llms.txt` and into `src/generated/astro.json`, from which `astro.config.mjs` takes Astro's `site`. This way `--site-url` and the variable have the same effect.
+- With `bun run build`, use the variable (`LINGODATA_SITE_URL=https://... bun run build`), because the command chains several steps. With the generator called directly, use `bun run generate --site-url https://...` followed by `astro build`.
+- If `LINGODATA_SITE_URL` is set during `astro build` with a value different from the one the generator used, the build stops with a message asking to generate again.
+- Without a URL, `llms.txt` uses paths from the root and Astro skips the sitemap.
+- The published URL is `https://lingodata.3gr.am` (in `site.url`), with no base path. The domain goes in `static/CNAME`, copied to `public/CNAME` and from there to `dist/CNAME`; when publishing through GitHub Actions, GitHub ignores this file and uses the domain from the Pages settings (see "Publishing (GitHub Pages)").
 
-### Testes de navegador
+### Browser tests
 
-- `playwright.config.ts` define dois projetos, `desktop` (1280×800) e `mobile` (Pixel 7, com toque), ambos no Chromium. Instale o navegador uma vez com `bunx playwright install chromium`.
-- `test/browser/serve.ts` serve o `dist/` com `astro preview --ignore-lock` na porta 4391 (ou `LINGODATA_E2E_PORT`), o que deixa cada worktree rodar a própria instância. Sem `dist/`, ele gera o site antes (respeitando `LINGODATA_SOURCE_ROOT`). O `--ignore-lock` mantém o servidor em primeiro plano: sem ele, o Astro 7 manda o `preview` para segundo plano quando detecta um agente de IA, e o Playwright perde o controle do processo.
-- Os testes leem `src/generated/astro.json` e `src/generated/specs.json` do último build, então rode `bun run build` antes quando as specs ou a configuração mudarem.
-- Prints para revisão: `LINGODATA_SCREENSHOTS=/tmp/ld-home npx playwright test screenshots` grava a home nos temas claro e escuro e o seletor aberto, no desktop e no celular.
+- `playwright.config.ts` defines two projects, `desktop` (1280×800) and `mobile` (Pixel 7, with touch), both on Chromium. Install the browser once with `bunx playwright install chromium`.
+- `test/browser/serve.ts` serves `dist/` with `astro preview --ignore-lock` on port 4391 (or `LINGODATA_E2E_PORT`), which lets each worktree run its own instance. Without `dist/`, it generates the site first (honoring `LINGODATA_SOURCE_ROOT`). `--ignore-lock` keeps the server in the foreground: without it, Astro 7 sends `preview` to the background when it detects an AI agent, and Playwright loses control of the process.
+- The tests read `src/generated/astro.json` and `src/generated/specs.json` from the last build, so run `bun run build` first when the specs or the configuration change.
+- Screenshots for review: `LINGODATA_SCREENSHOTS=/tmp/ld-home npx playwright test screenshots` saves the home page in the light and dark themes and the open selector, on desktop and mobile.
 
-### Versão de revisão (Hypothesis)
+### Review version (Hypothesis)
 
 ```bash
-LINGODATA_REVIEW=1 LINGODATA_HYPOTHESIS_GROUP=myRNybBr LINGODATA_SITE_URL=https://<host-publicado>/ bun run build
+LINGODATA_REVIEW=1 LINGODATA_HYPOTHESIS_GROUP=myRNybBr LINGODATA_SITE_URL=https://<published-host>/ bun run build
 ```
 
-- Com `LINGODATA_REVIEW=1` e um grupo em `LINGODATA_HYPOTHESIS_GROUP`, toda página carrega o cliente do [Hypothesis](https://web.hypothes.is/) (`https://hypothes.is/embed.js`) com a barra aberta, os destaques sempre visíveis e o grupo como único grupo da barra (opções `group` e `groupsAllowlist`).
-- Sem `LINGODATA_REVIEW`, ou com o grupo vazio, nenhuma página carrega script de terceiros. `LINGODATA_REVIEW=1` sem grupo avisa no build e segue sem Hypothesis.
-- O grupo é privado: quem revisa precisa entrar na conta do Hypothesis e ser membro do grupo. Nenhum token vai para o repositório nem para o site.
-- As anotações se prendem à URL da página. O Hypothesis usa o `<link rel="canonical">`, que o Starlight escreve a partir do `site` (a URL do site, ver acima). Com `LINGODATA_SITE_URL` definida, as anotações sobrevivem à troca de host (um preview local, outro domínio); sem ela, se prendem ao endereço de quem serve as páginas, e o build avisa. Mudar o caminho de uma página (o `slug` da seção) separa a página das anotações antigas.
+- With `LINGODATA_REVIEW=1` and a group in `LINGODATA_HYPOTHESIS_GROUP`, every page loads the [Hypothesis](https://web.hypothes.is/) client (`https://hypothes.is/embed.js`) with the sidebar open, highlights always visible, and the group as the only group in the sidebar (`group` and `groupsAllowlist` options).
+- Without `LINGODATA_REVIEW`, or with an empty group, no page loads a third-party script. `LINGODATA_REVIEW=1` without a group warns during the build and proceeds without Hypothesis.
+- The group is private: reviewers need to log in to their Hypothesis account and be members of the group. No token goes into the repository or the site.
+- Annotations attach to the page URL. Hypothesis uses the `<link rel="canonical">`, which Starlight writes from `site` (the site URL, see above). With `LINGODATA_SITE_URL` set, annotations survive a change of host (a local preview, another domain); without it, they attach to the address of whoever serves the pages, and the build warns. Changing a page's path (the section `slug`) detaches the page from the old annotations.
 
-## Saídas
+## Outputs
 
-Em `dist/` (publicação):
+In `dist/` (publication):
 
-- `/<spec>/<slug>/`: uma página por seção (`03-general-rules.md` vira `/base/general-rules/`). O título da aba e o título nos resultados da busca levam o `refName` da spec (`Base · 1. Overview`); o título da página (H1) fica como na origem.
-- `/`: a página inicial (ver "Página inicial").
-- `/<spec>/`: redireciona para a primeira página da spec (`/ecson/` vai para `/ecson/introduction/`, `/base/` para `/base/overview/`). São páginas estáticas do `redirects` do Astro, com `meta refresh`, `link rel="canonical"` na URL do site e um link para o destino. O gerador monta a lista a partir de `specs` (a primeira seção de cada spec) e a grava em `src/generated/astro.json`; nada fica escrito à mão. Funciona com e sem barra final (o GitHub Pages leva `/ecson` para `/ecson/`).
-- `/<spec>.md`: a spec inteira em Markdown simples.
-- `/llms.txt` e `/llms-full.txt`: índice e conteúdo completo para modelos de linguagem.
-- `/lingodata.sqlite`: banco com specs, seções, títulos, regras e referências (esquema em `docs/sqlite-schema.md`).
-- `/manifest.json`: origem de cada spec (repositório, ref, sha, modo, flag `dirty`) e horário da geração.
+- `/<spec>/<slug>/`: one page per section (`03-general-rules.md` becomes `/base/general-rules/`). The tab title and the title in search results carry the spec's `refName` (`Base · 1. Overview`); the page title (H1) stays as in the source.
+- `/`: the home page (see "Home page").
+- `/<spec>/`: redirects to the first page of the spec (`/ecson/` goes to `/ecson/introduction/`, `/base/` to `/base/overview/`). These are static pages from Astro's `redirects`, with `meta refresh`, `link rel="canonical"` on the site URL, and a link to the destination. The generator builds the list from `specs` (the first section of each spec) and writes it to `src/generated/astro.json`; nothing is written by hand. It works with and without a trailing slash (GitHub Pages takes `/ecson` to `/ecson/`).
+- `/<spec>.md`: the whole spec in plain Markdown.
+- `/llms.txt` and `/llms-full.txt`: index and full content for language models.
+- `/lingodata.sqlite`: database with specs, sections, headings, rules, and references (schema in `docs/sqlite-schema.md`).
+- `/manifest.json`: origin of each spec (repository, ref, sha, mode, `dirty` flag) and generation time.
 
-O gerador escreve em `src/content/docs/` (páginas), `src/generated/` (`astro.json`, com título, URL, tópicos da barra lateral e redirecionamentos; `specs.json`, com versão, status e primeira página de cada spec, lido pela home; e `report.json`) e `public/` (os arquivos acima). Esses caminhos, mais `.cache/`, `dist/` e `.astro/`, são ignorados pelo git. O gerador nunca escreve nos diretórios das specs.
+The generator writes to `src/content/docs/` (pages), `src/generated/` (`astro.json`, with title, URL, sidebar topics, and redirects; `specs.json`, with the version, status, and first page of each spec, read by the home page; and `report.json`) and `public/` (the files above). These paths, plus `.cache/`, `dist/`, and `.astro/`, are ignored by git. The generator never writes to the spec directories.
 
-`public/` é apagado e refeito a cada geração. Arquivos estáticos escritos à mão, como o `favicon.svg` e o `CNAME`, ficam em `static/` (versionado) e são copiados para `public/` a cada geração, com o mesmo caminho relativo. Um arquivo de `static/` com o caminho de um arquivo gerado (por exemplo `static/llms.txt`) é erro.
+`public/` is erased and rebuilt on every generation. Static files written by hand, such as `favicon.svg` and `CNAME`, live in `static/` (versioned) and are copied to `public/` on every generation, with the same relative path. A file in `static/` with the path of a generated file (for example `static/llms.txt`) is an error.
 
-`src/generated/report.json` traz os erros, os avisos e as estatísticas da última execução. Se houver erro, nada é gravado além dele.
+`src/generated/report.json` holds the errors, warnings, and statistics of the last run. If there is an error, nothing is written besides it.
 
-## Configuração (`specs.config.yaml`)
+## Configuration (`specs.config.yaml`)
 
-- `site`: `title`, `description` e `url` (pode ser vazio).
-- `nav`: árvore da navegação lateral. Cada item tem `label` e `specs` (lista de nomes) ou `groups` (itens aninhados). Toda spec configurada deve aparecer exatamente uma vez.
-  - Cada item de primeiro nível é um **tópico** do [`starlight-sidebar-topics`](https://starlight-sidebar-topics.netlify.app/): a família aparece no seletor de specs da barra superior, ao lado do título (ver "Seletor de specs"), e tem barra lateral própria, só com as próprias páginas. O link do tópico leva à primeira página dele, na ordem de `nav`. Um tópico não aceita `collapsed` e precisa ter ao menos uma spec.
-  - Dentro de um tópico, `groups` viram grupos da barra lateral (com `collapsed` opcional). Um item com uma só spec e sem subgrupos lista as seções direto; com várias specs, cada spec vira um grupo com o `refName`.
-  - A página inicial não pertence a nenhum tópico: ela usa o modelo `splash` do Starlight, sem barra lateral, e lista todas as specs, agrupadas pela mesma árvore `nav` (ver "Página inicial").
-  - Para mudar a divisão (por exemplo, tirar `async` da CRUD API), basta editar `nav` e `specs`; nada de tópico está fixo no código.
-- `specs`: lista com, para cada spec, `name` (usado na URL e igual ao `name` do `spec.yaml`), `refName` (nome usado nas referências textuais, como `Base`), `repo` (`owner/nome`), `path` (diretório da spec dentro do repositório) e `ref` (branch ou tag).
-- `baseSpec`: nome da spec que faz o papel de Base na checagem do campo `base` das demais (padrão: `base`).
-- `gitBase`: prefixo dos endereços de clone (padrão: `https://github.com/`).
-- `legacyLinks`: mapa de links antigos (site 0.1) para os caminhos novos, lista de `{ from, to }`. A correspondência é exata primeiro; depois vale o prefixo de caminho mais longo, mantendo o restante e o hash. O mapa pode ficar vazio.
+- `site`: `title`, `description`, and `url` (may be empty).
+- `nav`: side navigation tree. Each item has `label` and `specs` (list of names) or `groups` (nested items). Every configured spec must appear exactly once.
+  - Each first-level item is a **topic** of [`starlight-sidebar-topics`](https://starlight-sidebar-topics.netlify.app/): the family appears in the spec selector in the top bar, next to the title (see "Spec selector"), and has its own sidebar, with only its own pages. The topic link leads to its first page, in `nav` order. A topic does not accept `collapsed` and must have at least one spec.
+  - Inside a topic, `groups` become sidebar groups (with optional `collapsed`). An item with a single spec and no subgroups lists the sections directly; with several specs, each spec becomes a group with its `refName`.
+  - The home page does not belong to any topic: it uses Starlight's `splash` template, with no sidebar, and lists all the specs, grouped by the same `nav` tree (see "Home page").
+  - To change the division (for example, take `async` out of the CRUD API), just edit `nav` and `specs`; no topic is fixed in the code.
+- `specs`: list with, for each spec, `name` (used in the URL and equal to the `name` in `spec.yaml`), `refName` (name used in textual references, such as `Base`), `repo` (`owner/name`), `path` (directory of the spec inside the repository), and `ref` (branch or tag).
+- `baseSpec`: name of the spec that plays the role of Base when checking the `base` field of the others (default: `base`).
+- `gitBase`: prefix of the clone addresses (default: `https://github.com/`).
+- `legacyLinks`: map from old links (site 0.1) to the new paths, a list of `{ from, to }`. An exact match is tried first; then the longest path prefix applies, keeping the remainder and the hash. The map may be empty.
 
-Exemplo do mapa em uso:
+Example of the map in use:
 
 ```yaml
 legacyLinks:
@@ -123,104 +123,104 @@ legacyLinks:
     to: /base/general-rules/
 ```
 
-Com ele, `/base/general/#313-resource-ids` vira `/base/general-rules/#313-resource-ids`.
+With it, `/base/general/#313-resource-ids` becomes `/base/general-rules/#313-resource-ids`.
 
-## Seletor de specs
+## Spec selector
 
-O seletor de specs (os tópicos de `nav`: ECSON, ESType, UnQuery, CRUD API) fica na barra superior, ao lado do título. O componente é próprio (`src/components/TopicsMenu.astro`) e lê os dados do `starlight-sidebar-topics` (`Astro.locals.starlightSidebarTopics`); o `starlight-sidebar-topics-dropdown` saiu, porque só funciona dentro da barra lateral e não trata Esc nem setas.
+The spec selector (the `nav` topics: ECSON, ESType, UnQuery, CRUD API) sits in the top bar, next to the title. The component is custom (`src/components/TopicsMenu.astro`) and reads data from `starlight-sidebar-topics` (`Astro.locals.starlightSidebarTopics`); `starlight-sidebar-topics-dropdown` was dropped, because it only works inside the sidebar and does not handle Esc or arrow keys.
 
-- `src/components/Header.astro` substitui o Header do Starlight: o mesmo conteúdo e a mesma grade, com o seletor depois do título. O título fica num contêiner com `overflow: clip` (para não cobrir a busca em telas estreitas), por isso o seletor fica fora dele, senão a lista seria cortada.
-- `src/components/Sidebar.astro` repete o seletor no alto da barra lateral só em telas pequenas (`md:sl-hidden`), onde a barra lateral é o menu do celular. No desktop, a barra lateral só lista as seções do tópico atual.
-- Em telas pequenas, o seletor do Header só aparece em páginas sem barra lateral (a home); nas demais, ele está no menu.
-- Na home, que não tem tópico, o botão diz "Specs" e nenhum item fica marcado.
-- Acessibilidade (padrão "disclosure" de navegação do WAI-ARIA): `nav` com `aria-label="Specifications"`, botão com `aria-expanded` e `aria-controls`, nome acessível "Specification: <tópico>", item atual com `aria-current="true"`. Teclado: Enter ou Espaço abrem e fecham; seta para baixo ou para cima abrem e levam ao item atual (ou ao último); setas, Home e End andam pela lista; Esc fecha e devolve o foco ao botão (no celular, sem fechar o menu inteiro); o foco saindo da lista ou um clique fora fecham. A rotação da seta respeita `prefers-reduced-motion`.
+- `src/components/Header.astro` replaces Starlight's Header: the same content and the same grid, with the selector after the title. The title sits in a container with `overflow: clip` (so it does not cover the search on narrow screens), which is why the selector sits outside it, otherwise the list would be cut off.
+- `src/components/Sidebar.astro` repeats the selector at the top of the sidebar only on small screens (`md:sl-hidden`), where the sidebar is the mobile menu. On desktop, the sidebar only lists the sections of the current topic.
+- On small screens, the Header selector only appears on pages without a sidebar (the home page); on the others, it is in the menu.
+- On the home page, which has no topic, the button says "Specs" and no item is marked.
+- Accessibility (WAI-ARIA navigation "disclosure" pattern): `nav` with `aria-label="Specifications"`, button with `aria-expanded` and `aria-controls`, accessible name "Specification: <topic>", current item with `aria-current="true"`. Keyboard: Enter or Space open and close; down or up arrow opens and moves to the current item (or the last one); arrows, Home, and End move through the list; Esc closes and returns focus to the button (on mobile, without closing the whole menu); focus leaving the list or a click outside closes it. The arrow rotation respects `prefers-reduced-motion`.
 
-## Página inicial
+## Home page
 
-A home é escrita à mão em MDX, em `src/home/index.mdx` (fora de `src/content/docs/`, que é gerado). O gerador a copia para `src/content/docs/index.mdx` e:
+The home page is handwritten in MDX, in `src/home/index.mdx` (outside `src/content/docs/`, which is generated). The generator copies it to `src/content/docs/index.mdx` and:
 
-- troca o marcador `{/* lingodata:specs */}` pelas tabelas de todas as specs (versão, status, origem e Markdown), agrupadas como `nav`, um nível abaixo do `##` do modelo;
-- escreve `src/generated/specs.json` (nome, `refName`, título, versão, status, revisão MCP, primeira página e Markdown de cada spec), lido pelos componentes `src/components/home/SpecCard.astro` (cartão com uma linha escrita à mão, versão e status do `spec.yaml` e link para a introdução) e `SpecDiagram.astro` (diagrama de como as specs se encaixam, em HTML e CSS);
-- confere cada bloco de código do modelo: todo exemplo da home é copiado de uma spec, e um que nenhuma seção contém mais (ignorando espaços e quebras de linha) vira aviso no relatório (`home example not found in any spec`). O teste de ponta a ponta exige zero avisos desse tipo.
+- replaces the marker `{/* lingodata:specs */}` with the tables of all the specs (version, status, origin, and Markdown), grouped as in `nav`, one level below the template's `##`;
+- writes `src/generated/specs.json` (name, `refName`, title, version, status, MCP revision, first page, and Markdown of each spec), read by the components `src/components/home/SpecCard.astro` (card with a handwritten line, the version and status from `spec.yaml`, and a link to the introduction) and `SpecDiagram.astro` (diagram of how the specs fit together, in HTML and CSS);
+- checks every code block in the template: every example on the home page is copied from a spec, and one that no section contains anymore (ignoring spaces and line breaks) becomes a warning in the report (`home example not found in any spec`). The end-to-end test requires zero warnings of this kind.
 
-Sem `src/home/index.mdx`, o gerador volta à home antiga, em Markdown (`index.md`), só com as tabelas. A home usa componentes do Starlight (`Card`, `CardGrid`, `LinkCard`, `Tabs`) e cores das variáveis do Starlight, legíveis nos temas claro e escuro.
+Without `src/home/index.mdx`, the generator falls back to the old home page, in Markdown (`index.md`), with only the tables. The home page uses Starlight components (`Card`, `CardGrid`, `LinkCard`, `Tabs`) and colors from Starlight variables, legible in both the light and dark themes.
 
-## Publicação (GitHub Pages)
+## Publishing (GitHub Pages)
 
-O workflow `.github/workflows/deploy.yml` gera o site no modo remoto (clones esparsos), com `LINGODATA_SITE_URL=https://lingodata.3gr.am`, e publica o `dist/` com `actions/upload-pages-artifact` e `actions/deploy-pages`. Gatilhos: push no `main`, `workflow_dispatch` (botão "Run workflow") e `repository_dispatch` do tipo `specs-updated`.
+The workflow `.github/workflows/deploy.yml` generates the site in remote mode (sparse clones), with `LINGODATA_SITE_URL=https://lingodata.3gr.am`, and publishes `dist/` with `actions/upload-pages-artifact` and `actions/deploy-pages`. Triggers: push to `main`, `workflow_dispatch` ("Run workflow" button), and `repository_dispatch` of type `specs-updated`.
 
-Repositórios privados: enquanto `lingodata/ecson`, `lingodata/estype` e `lingodata/unquery` forem privados, cada um tem uma deploy key só de leitura (título "lingodata/site build (read-only)"), cuja chave privada fica no secret `LINGODATA_DEPLOY_KEY_<REPO>` deste repositório (o GitHub exige uma chave por repositório). O workflow grava cada chave, cria um host SSH por repositório e reescreve `https://github.com/lingodata/<repo>` para ele com `git config url.<...>.insteadOf`, sem mudar o gerador. Repositório sem chave é clonado por HTTPS (só os públicos; com `GIT_TERMINAL_PROMPT=0` um privado falha na hora). As deploy keys exigem a opção da org `lingodata` que as permite (ligada em 2026-11-30). Quando as libs ficarem públicas, as chaves e os secrets podem sair.
+Private repositories: while `lingodata/ecson`, `lingodata/estype`, and `lingodata/unquery` are private, each has a read-only deploy key (title "lingodata/site build (read-only)"), whose private key lives in the secret `LINGODATA_DEPLOY_KEY_<REPO>` of this repository (GitHub requires one key per repository). The workflow writes each key, creates one SSH host per repository, and rewrites `https://github.com/lingodata/<repo>` to it with `git config url.<...>.insteadOf`, without changing the generator. A repository without a key is cloned over HTTPS (public ones only; with `GIT_TERMINAL_PROMPT=0` a private one fails immediately). Deploy keys require the `lingodata` org option that allows them (turned on 2026-11-30). When the libs become public, the keys and the secrets can go.
 
-O que fazer uma vez, no GitHub e no Cloudflare, nesta ordem (o GitHub pede o domínio nas configurações antes do DNS, para ninguém publicar outro site no subdomínio):
+What to do once, on GitHub and Cloudflare, in this order (GitHub asks for the domain in the settings before DNS, so nobody publishes another site on the subdomain):
 
-1. Em `lingodata/site`, Settings > Pages > Build and deployment > Source: **GitHub Actions**.
-2. Em Settings > Pages > Custom domain: `lingodata.3gr.am`, e salve. Na publicação por Actions, o GitHub ignora o arquivo `CNAME` do build: o domínio vale pelo que está nas configurações. O `static/CNAME` fica como registro do domínio e para outros hospedeiros.
-3. No Cloudflare (zona `3gr.am`): registro `CNAME` com nome `lingodata` e destino `lingodata.github.io`, em modo **DNS only** (nuvem cinza, sem proxy), para o GitHub emitir o certificado HTTPS. Confira com `dig lingodata.3gr.am +noall +answer`.
-4. Quando o certificado sair, marque **Enforce HTTPS** em Settings > Pages. Opcional: verifique o domínio `3gr.am` na organização (Settings > Pages da org `lingodata`) para impedir que outro repositório o use.
-5. Para cada repositório privado das specs: gere um par `ed25519`, adicione a chave pública como deploy key só de leitura (`gh repo deploy-key add <pub> -R lingodata/<repo>`) e grave a privada como `LINGODATA_DEPLOY_KEY_<REPO>` (`gh secret set ... -R lingodata/site < <chave>`). Feito em 2026-11-30 para `ecson`, `unquery` e `estype`.
-6. Rode o workflow uma vez (Actions > Deploy > Run workflow) ou faça push no `main`.
-7. Para os repositórios das specs dispararem a publicação: num workflow de cada um, `gh api repos/lingodata/site/dispatches -f event_type=specs-updated`, com um token que tenha escrita em **Contents** de `lingodata/site`.
+1. In `lingodata/site`, Settings > Pages > Build and deployment > Source: **GitHub Actions**.
+2. In Settings > Pages > Custom domain: `lingodata.3gr.am`, and save. With Actions publishing, GitHub ignores the build's `CNAME` file: the domain is whatever is in the settings. `static/CNAME` stays as a record of the domain and for other hosts.
+3. On Cloudflare (zone `3gr.am`): `CNAME` record with name `lingodata` and target `lingodata.github.io`, in **DNS only** mode (gray cloud, no proxy), so GitHub can issue the HTTPS certificate. Check with `dig lingodata.3gr.am +noall +answer`.
+4. When the certificate is issued, check **Enforce HTTPS** in Settings > Pages. Optional: verify the `3gr.am` domain in the organization (Settings > Pages of the `lingodata` org) to prevent another repository from using it.
+5. For each private spec repository: generate an `ed25519` pair, add the public key as a read-only deploy key (`gh repo deploy-key add <pub> -R lingodata/<repo>`), and save the private key as `LINGODATA_DEPLOY_KEY_<REPO>` (`gh secret set ... -R lingodata/site < <key>`). Done on 2026-11-30 for `ecson`, `unquery`, and `estype`.
+6. Run the workflow once (Actions > Deploy > Run workflow) or push to `main`.
+7. For the spec repositories to trigger publication: in a workflow of each one, `gh api repos/lingodata/site/dispatches -f event_type=specs-updated`, with a token that has write access to **Contents** of `lingodata/site`.
 
-## Licença
+## License
 
-As specs, as implementações de referência e este site são Apache License 2.0, copyright 2026 Gustavo Gondim (`LICENSE` e `NOTICE`). O rodapé de toda página e a home trazem a mesma informação.
+The specs, the reference implementations, and this site are Apache License 2.0, copyright 2026 Gustavo Gondim (`LICENSE` and `NOTICE`). The footer of every page and the home page carry the same information.
 
-## Validação
+## Validation
 
-Erros falham o build; avisos aparecem no relatório e não falham. Toda mensagem traz arquivo, linha e, quando cabe, o código da regra.
+Errors fail the build; warnings appear in the report and do not fail it. Every message carries the file, the line, and, when applicable, the rule code.
 
-Erros:
+Errors:
 
-- configuração inválida (campos ausentes, spec repetida, spec fora da navegação ou navegação com spec desconhecida, `collapsed` num tópico, tópico sem spec, `site.url` que não é vazio nem URL `http(s)` absoluta);
-- URL de `--site-url` ou `LINGODATA_SITE_URL` que não é vazia nem `http(s)` absoluta;
-- arquivo de `static/` com o caminho de um arquivo gerado em `public/`;
-- fonte inacessível (diretório ausente, ref inexistente, clone com falha);
-- `spec.yaml` ausente, com YAML inválido ou com campos obrigatórios ausentes; `name` diferente do configurado; `version` que não é SemVer; `base` ou `extensions` com intervalo SemVer inválido;
-- frontmatter da seção ausente, sem `section` ou `title`, ou com `spec` diferente da spec;
-- regra sem `code`, `requirement` ou `text` (os campos obrigatórios; `since` é opcional); `requirement` fora de `MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT`, `MAY`; `since` presente que não é SemVer; `code` fora de `A-Z`, `0-9` e `_`; código duplicado na spec;
-- `rule-ref` sem `code`, para spec desconhecida ou para regra inexistente;
-- link interno quebrado (inclusive `#hash` inexistente na mesma página) que o mapa `legacyLinks` não resolve;
-- link relativo que não seja `NN-slug.md` ou `./NN-slug.md` (com `#âncora` opcional) de uma seção da spec atual, como `../rules/` ou `./outro.md`;
-- bloco de código `yaml`/`yml` com info string começando por `rule` que não seja exatamente `yaml rule` ou `yaml rule-ref` (por exemplo ```` ```yml rule ```` ou ```` ```yaml rule title="x" ````), que de outra forma sumiria do conjunto de regras;
-- código de erro/Warning definido duas vezes na mesma spec, ou igual ao código de uma regra da mesma spec (as duas usariam a âncora `#CODE`).
+- invalid configuration (missing fields, repeated spec, spec outside the navigation or navigation with an unknown spec, `collapsed` on a topic, topic without a spec, `site.url` that is neither empty nor an absolute `http(s)` URL);
+- URL from `--site-url` or `LINGODATA_SITE_URL` that is neither empty nor an absolute `http(s)` URL;
+- file in `static/` with the path of a generated file in `public/`;
+- inaccessible source (missing directory, nonexistent ref, failed clone);
+- `spec.yaml` missing, with invalid YAML, or with required fields missing; `name` different from the configured one; `version` that is not SemVer; `base` or `extensions` with an invalid SemVer range;
+- section frontmatter missing, without `section` or `title`, or with `spec` different from the spec;
+- rule without `code`, `requirement`, or `text` (the required fields; `since` is optional); `requirement` other than `MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT`, `MAY`; `since` present that is not SemVer; `code` outside `A-Z`, `0-9`, and `_`; duplicate code in the spec;
+- `rule-ref` without `code`, for an unknown spec, or for a nonexistent rule;
+- broken internal link (including a nonexistent `#hash` on the same page) that the `legacyLinks` map does not resolve;
+- relative link that is not `NN-slug.md` or `./NN-slug.md` (with optional `#anchor`) of a section of the current spec, such as `../rules/` or `./other.md`;
+- `yaml`/`yml` code block with an info string starting with `rule` that is not exactly `yaml rule` or `yaml rule-ref` (for example ```` ```yml rule ```` or ```` ```yaml rule title="x" ````), which would otherwise vanish from the set of rules;
+- error/Warning code defined twice in the same spec, or equal to the code of a rule in the same spec (both would use the `#CODE` anchor).
 
-Avisos:
+Warnings:
 
-- referência textual reconhecida que não resolve, seja de regra ou código (por exemplo ``Base `NOPE` ``) ou de seção (`Base section 9.9`);
-- `` `CODE` `` sem qualificação que é código de erro/Warning ou regra de mais de uma outra spec (ambíguo: qualifique com o `refName`);
-- intervalo `base` ou `extensions` que a versão da spec alvo não satisfaz; extensão que não é uma spec configurada;
-- número do título H1 diferente do `section` do frontmatter;
-- arquivo em `sections/` fora do padrão `NN-slug.md` (ignorado).
+- recognized textual reference that does not resolve, whether to a rule or code (for example ``Base `NOPE` ``) or to a section (`Base section 9.9`);
+- unqualified `` `CODE` `` that is an error/Warning code or a rule of more than one other spec (ambiguous: qualify it with the `refName`);
+- `base` or `extensions` range that the target spec's version does not satisfy; extension that is not a configured spec;
+- H1 heading number different from the frontmatter `section`;
+- file in `sections/` that does not follow the `NN-slug.md` pattern (ignored).
 
-## Formato das regras
+## Rule format
 
-Cada regra é um bloco ```` ```yaml rule ```` com `code`, `requirement` e `text`, obrigatórios. `since` (versão SemVer em que a regra apareceu) é opcional: quando ausente, a regra sai sem versão no site, no Markdown simples, no `llms-full.txt` e no SQLite (coluna `since` nula). Outros campos (como `implements`) aparecem como extras.
+Each rule is a ```` ```yaml rule ```` block with `code`, `requirement`, and `text`, all required. `since` (SemVer version in which the rule appeared) is optional: when absent, the rule appears without a version on the site, in plain Markdown, in `llms-full.txt`, and in SQLite (null `since` column). Other fields (such as `implements`) appear as extras.
 
-## Como as referências viram links
+## How references become links
 
-- `` `CODE` `` sozinho vira link, nesta ordem: regra da spec atual; código de erro ou de Warning definido na spec atual; código definido em exatamente uma outra spec (um código da Base citado numa extensão aponta para a Base); regra de exatamente uma outra spec. Código ou regra de mais de uma outra spec não vira link e gera aviso de ambiguidade. Qualquer outra coisa (palavras-chave, nomes de campo) fica como texto, sem aviso. Vale no texto corrido, nas tabelas e dentro das regras.
-- `` Spec `CODE` `` (com o `refName` de uma spec configurada, como ``Base `REPR_PLAIN_JSON` ``) vira link para a regra daquela spec ou, se não houver regra, para o código de erro/Warning que ela define; se não existe nenhum dos dois, gera aviso.
-- Códigos de erro e de Warning são definidos de duas formas, e cada definição ganha a âncora `#CODE` na página da seção:
-  - a primeira célula de cada linha de uma tabela cujo cabeçalho da primeira coluna é exatamente `Code`, quando a célula é só o código entre crases (Base 3.4.4 e 3.4.5, tabelas das extensões);
-  - um parágrafo que começa com `` `CODE` is a Warning code of this specification `` (ou `an error code`), como o `CONDITION_IGNORED` do HTTP.
+- A lone `` `CODE` `` becomes a link, in this order: rule of the current spec; error or Warning code defined in the current spec; code defined in exactly one other spec (a Base code cited in an extension points to Base); rule of exactly one other spec. A code or rule of more than one other spec does not become a link and generates an ambiguity warning. Anything else (keywords, field names) stays as text, without a warning. It applies in running text, in tables, and inside rules.
+- `` Spec `CODE` `` (with the `refName` of a configured spec, such as ``Base `REPR_PLAIN_JSON` ``) becomes a link to that spec's rule or, if there is no rule, to the error/Warning code it defines; if neither exists, it generates a warning.
+- Error and Warning codes are defined in two ways, and each definition gets the `#CODE` anchor on the section page:
+  - the first cell of each row of a table whose first column header is exactly `Code`, when the cell is just the code in backticks (Base 3.4.4 and 3.4.5, extension tables);
+  - a paragraph that starts with `` `CODE` is a Warning code of this specification `` (or `an error code`), such as `CONDITION_IGNORED` in HTTP.
   
-  A definição em si não vira link. Tabelas com outro cabeçalho (como a `Error code | Status` do HTTP, que mapeia códigos da Base) só citam os códigos, que viram link para a definição.
-- `section N` (singular) vira link para a seção da spec atual; `Spec section N` aponta para outra spec. Listas no plural (`sections 3 and 4`) ficam como texto.
-- Nada é transformado dentro de links já existentes, de blocos de código, nem logo depois de `RFC <n>,` (citação de outro documento).
-- Links internos do texto (`/base/terminology/#slug`, `#anchor`) são conferidos contra o índice; os antigos passam pelo mapa `legacyLinks`.
-- Links relativos só valem para arquivos de seção da própria spec (`02-rules.md#21-ids`): viram o link da página da seção no site e a âncora no Markdown simples. Entre specs, use `/<spec>/<page>/#âncora`.
-- O `mcp` do `spec.yaml` (revisão do MCP) aparece no rodapé das páginas e na coluna de versão da home, e no cabeçalho do Markdown simples.
+  The definition itself does not become a link. Tables with another header (such as HTTP's `Error code | Status`, which maps Base codes) only cite the codes, which become links to the definition.
+- `section N` (singular) becomes a link to the section of the current spec; `Spec section N` points to another spec. Plural lists (`sections 3 and 4`) stay as text.
+- Nothing is transformed inside existing links, code blocks, or right after `RFC <n>,` (citation of another document).
+- Internal links in the text (`/base/terminology/#slug`, `#anchor`) are checked against the index; the old ones go through the `legacyLinks` map.
+- Relative links only apply to section files of the spec itself (`02-rules.md#21-ids`): they become the section page link on the site and the anchor in plain Markdown. Between specs, use `/<spec>/<page>/#anchor`.
+- The `mcp` field of `spec.yaml` (MCP revision) appears in the page footer and in the version column of the home page, and in the header of the plain Markdown.
 
-## Mais documentação
+## More documentation
 
-- `docs/decisions.md`: decisões do construtor.
-- `docs/sqlite-schema.md`: esquema do `lingodata.sqlite`.
-- `docs/changelog/2026-11-06-site-v1.md`: resumo da sessão que construiu o site v1.
-- `CHANGELOG.md`: histórico de mudanças.
+- `docs/decisions.md`: builder decisions.
+- `docs/sqlite-schema.md`: schema of `lingodata.sqlite`.
+- `docs/changelog/2026-11-06-site-v1.md`: summary of the session that built site v1.
+- `CHANGELOG.md`: change history.
 
-> Todas as specs vivem na org `lingodata`: `lingodata/ecson`, `lingodata/estype`, `lingodata/unquery` e, desde 2026-11-30, `lingodata/crud` (antes `scaleblocks/crud`, mesma estrutura `specs/<nome>/`). No modo local, `LINGODATA_SOURCE_ROOT=~/repos` espera `~/repos/lingodata/{ecson,estype,unquery,crud}`.
+> All the specs live in the `lingodata` org: `lingodata/ecson`, `lingodata/estype`, `lingodata/unquery`, and, since 2026-11-30, `lingodata/crud` (formerly `scaleblocks/crud`, same `specs/<name>/` structure). In local mode, `LINGODATA_SOURCE_ROOT=~/repos` expects `~/repos/lingodata/{ecson,estype,unquery,crud}`.
 >
-> Enquanto `~/repos/lingodata/crud` não existir, aponte `LINGODATA_SOURCE_ROOT` para um diretório com esse layout feito de links simbólicos, fora do repositório:
+> While `~/repos/lingodata/crud` does not exist, point `LINGODATA_SOURCE_ROOT` to a directory with that layout made of symbolic links, outside the repository:
 >
 > ```bash
 > mkdir -p /tmp/ld-sources/lingodata
