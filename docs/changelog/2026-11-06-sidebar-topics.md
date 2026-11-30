@@ -1,63 +1,63 @@
-# Tópicos na barra lateral e pendências do site v1
+# Sidebar topics and site v1 pending items
 
-Data: 2026-11-06. Branch: `feat/sidebar-topics` (worktree `~/repos/scaleblocks/.worktrees/sidebar-topics`). Base: `0638c40`. Plano: `docs/superpowers/plans/2026-11-06-sidebar-topics.md`.
+Date: 2026-11-06. Branch: `feat/sidebar-topics` (worktree `~/repos/scaleblocks/.worktrees/sidebar-topics`). Base: `0638c40`. Plan: `docs/superpowers/plans/2026-11-06-sidebar-topics.md`.
 
-## Objetivo
+## Goal
 
-O autor não quer tudo concentrado no mesmo site: cada família (ECSON, UnQuery, CRUD API) passa a ser um tópico com barra lateral própria, via `starlight-sidebar-topics`, com tópicos e grupos vindos do `specs.config.yaml`. Junto, quatro pendências do site v1: favicon com 404, scripts sob Bun, `--site-url` fora do Astro e um clone por spec no modo remoto.
+The author does not want everything concentrated on the same site: each family (ECSON, UnQuery, CRUD API) becomes a topic with its own sidebar, via `starlight-sidebar-topics`, with topics and groups coming from `specs.config.yaml`. Along with that, four pending items from site v1: favicon returning 404, scripts under Bun, `--site-url` not reaching Astro, and one clone per spec in remote mode.
 
-## O que mudou
+## What changed
 
-- **Tópicos.** Cada item de primeiro nível de `nav` vira um tópico: ECSON, UnQuery e CRUD API (grupos Base, Extensions e Protocols). O gerador escreve `src/generated/astro.json` (título, URL e tópicos) no lugar de `sidebar.json`; o `astro.config.mjs` passa os tópicos ao plugin 0.9.0. O link de cada tópico é a primeira página dele. `collapsed` num tópico e tópico sem spec viraram erro de configuração.
-- **Página inicial.** Continua listando as 10 specs, sem tópico: o modelo `splash` não tem barra lateral e o plugin ignora essas páginas, então a opção `exclude` não foi necessária.
-- **Favicon.** Novo diretório versionado `static/`, copiado para `public/` a cada geração; `static/favicon.svg` é o favicon padrão do Starlight (o mesmo do site 0.1). Arquivo de `static/` que colide com um gerado é erro.
-- **URL do site.** O gerador resolve `--site-url`, `LINGODATA_SITE_URL` e `site.url`, valida e grava em `astro.json`; o Astro usa esse valor. Variável divergente no `astro build` interrompe o build. `site.url` inválida também é erro.
-- **Bun.** Requisito passou a Bun >= 1.3.3. `test` e `test:e2e` usam `test/run.ts` (`node --test` no Node, `bun test` no Bun). `~` em `--source-root` lê `HOME` primeiro.
-- **Modo remoto.** Um clone esparso por repositório e sha, com os diretórios de todas as specs dele, em `.cache/sources/<repo>/<sha>`. 3 clones em vez de 10.
+- **Topics.** Each first-level item of `nav` becomes a topic: ECSON, UnQuery and CRUD API (groups Base, Extensions and Protocols). The generator writes `src/generated/astro.json` (title, URL and topics) in place of `sidebar.json`; `astro.config.mjs` passes the topics to plugin 0.9.0. The link of each topic is its first page. `collapsed` on a topic and a topic without a spec became configuration errors.
+- **Home page.** It still lists the 10 specs, without a topic: the `splash` template has no sidebar and the plugin ignores those pages, so the `exclude` option was not needed.
+- **Favicon.** New versioned `static/` directory, copied to `public/` on every generation; `static/favicon.svg` is the default Starlight favicon (the same one as site 0.1). A `static/` file that collides with a generated one is an error.
+- **Site URL.** The generator resolves `--site-url`, `LINGODATA_SITE_URL` and `site.url`, validates it and writes it to `astro.json`; Astro uses that value. A diverging variable in `astro build` stops the build. An invalid `site.url` is also an error.
+- **Bun.** The requirement became Bun >= 1.3.3. `test` and `test:e2e` use `test/run.ts` (`node --test` on Node, `bun test` on Bun). `~` in `--source-root` reads `HOME` first.
+- **Remote mode.** One sparse clone per repository and sha, with the directories of all its specs, in `.cache/sources/<repo>/<sha>`. 3 clones instead of 10.
 
-## Ajuste: seletor em dropdown (2026-11-07)
+## Adjustment: dropdown selector (2026-11-07)
 
-A pedido do autor, a lista de tópicos virou um dropdown com `starlight-sidebar-topics-dropdown` 0.7.1, conforme o getting started oficial (decisão 25). Build local: 48 páginas, 0 links quebrados; 178 testes unitários e 2 de ponta a ponta passando; `typecheck` limpo. Navegador (Playwright, desktop 1400x900 e celular 390x844, servidor estático na porta 4332): 55 conferências passando. O botão mostra o tópico atual em cada família; o menu abre fechado, lista os 3 tópicos com o atual marcado e troca de tópico; a lista antiga do plugin sumiu; a home segue sem barra lateral; um link entre tópicos atualiza o dropdown; clique fora fecha o menu. Esc não fecha (o componente não trata a tecla).
+At the author's request, the topic list became a dropdown with `starlight-sidebar-topics-dropdown` 0.7.1, following the official getting started guide (decision 25). Local build: 48 pages, 0 broken links; 178 unit tests and 2 end-to-end tests passing; `typecheck` clean. Browser (Playwright, desktop 1400x900 and mobile 390x844, static server on port 4332): 55 checks passing. The button shows the current topic in each family; the menu opens closed, lists the 3 topics with the current one marked and switches topics; the plugin's old list is gone; the home page still has no sidebar; a link between topics updates the dropdown; clicking outside closes the menu. Esc does not close it (the component does not handle the key).
 
-Aprendizado: o `astro preview` do Astro 7 registra um servidor por projeto; com um preview já aberto desta worktree, `astro preview --port` só informa o existente. Para conferir sem tocar no preview de outra pessoa, usar um servidor estático sobre `dist/`.
+Learning: Astro 7's `astro preview` registers one server per project; with a preview already open for this worktree, `astro preview --port` only reports the existing one. To check without touching someone else's preview, use a static server over `dist/`.
 
-## Decisões
+## Decisions
 
-Itens 19 a 24 de `docs/decisions.md` (o 16 foi substituído pelo 23). Principais:
+Items 19 to 24 of `docs/decisions.md` (16 was superseded by 23). Main ones:
 
-- Tópicos saem de `nav`, sem chave nova na configuração.
-- Home fora dos tópicos pelo modelo `splash`, sem `exclude`.
-- `astro.json` como fonte única de título, URL e tópicos para o Astro.
-- `static/` para arquivos estáticos escritos à mão; `public/` segue inteiramente gerado.
-- Scripts continuam chamando `node`; o `bun run` resolve `node` para o Bun quando não há Node.
+- Topics come from `nav`, with no new configuration key.
+- Home page outside the topics through the `splash` template, without `exclude`.
+- `astro.json` as the single source of title, URL and topics for Astro.
+- `static/` for hand-written static files; `public/` remains entirely generated.
+- Scripts keep calling `node`; `bun run` resolves `node` to Bun when there is no Node.
 
-## Resultado
+## Result
 
-- Build local (`LINGODATA_SOURCE_ROOT=~/repos bun run build`): 10 specs, 46 seções, 405 regras, 29 `rule-ref`, 337 referências, 0 erros e 0 avisos do gerador (os 2 avisos de Views do v1 sumiram com a mudança do texto na origem). Astro: 48 páginas. `check-links`: 0 links quebrados.
-- Build remoto a frio (`bun run build` sem variável): 26 s no total, gerador 23 s a frio e 6 s com cache, 3 clones. `dist/` idêntico ao do modo local, exceto `manifest.json` (horário e `mode`) e `lingodata.sqlite`.
-- Só com Bun no PATH: build, testes e ponta a ponta passam no Bun 1.3.3 e 1.4.4. No Bun 1.2.19 o `astro build` falha (`DecompressionStream`).
-- `--site-url https://specs.example.org/` chega ao sitemap e ao `llms.txt`; `LINGODATA_SITE_URL` divergente no `astro build` para com mensagem.
-- Testes: 178 unitários e 2 de ponta a ponta passando no Node e no Bun; `typecheck` limpo.
-- Navegador (Playwright, Chromium headless, preview na porta 4331): 27 conferências passando. Home sem barra lateral e com as 10 specs; favicon 200; em cada tópico, lista ECSON, UnQuery e CRUD API com o atual destacado e barra só com as páginas dele; CRUD API com Base, Extensions (Async, Metadata, Relationships, Schema, Views) e Protocols (HTTP, MCP); paginação para na fronteira do tópico; links Base para ECSON e HTTP para UnQuery mudam o tópico e a âncora existe; a busca encontra páginas de outros tópicos e o resultado abre no tópico certo; no celular os 3 tópicos aparecem no menu.
+- Local build (`LINGODATA_SOURCE_ROOT=~/repos bun run build`): 10 specs, 46 sections, 405 rules, 29 `rule-ref`, 337 references, 0 errors and 0 generator warnings (the 2 Views warnings from v1 disappeared with the text change at the source). Astro: 48 pages. `check-links`: 0 broken links.
+- Cold remote build (`bun run build` without the variable): 26 s in total, generator 23 s cold and 6 s with cache, 3 clones. `dist/` identical to the local mode one, except `manifest.json` (time and `mode`) and `lingodata.sqlite`.
+- Bun only on PATH: build, tests and end-to-end pass on Bun 1.3.3 and 1.4.4. On Bun 1.2.19 `astro build` fails (`DecompressionStream`).
+- `--site-url https://specs.example.org/` reaches the sitemap and `llms.txt`; a diverging `LINGODATA_SITE_URL` in `astro build` stops with a message.
+- Tests: 178 unit and 2 end-to-end passing on Node and Bun; `typecheck` clean.
+- Browser (Playwright, headless Chromium, preview on port 4331): 27 checks passing. Home page without a sidebar and with the 10 specs; favicon 200; in each topic, the list shows ECSON, UnQuery and CRUD API with the current one highlighted and a sidebar with only its pages; CRUD API with Base, Extensions (Async, Metadata, Relationships, Schema, Views) and Protocols (HTTP, MCP); pagination stops at the topic boundary; Base links to ECSON and HTTP links to UnQuery change the topic and the anchor exists; search finds pages from other topics and the result opens in the right topic; on mobile the 3 topics appear in the menu.
 
-## Aprendizados
+## Learnings
 
-- O `starlight-sidebar-topics` só procura o tópico de páginas com barra lateral; página sem tópico e sem `exclude` derruba o build com erro.
-- O plugin marca o tópico atual com a classe `starlight-sidebar-topics-current`, sem `aria-current`; o dropdown usa `starlight-sidebar-topics-dropdown-current-item`.
-- O `bun run` cria um `node` apontando para o Bun quando o Node não está no PATH; a falha "só com Bun" era do runtime (Bun 1.2 sem `DecompressionStream`), não dos scripts.
-- O `homedir()` do Bun não acompanha `HOME` alterado em tempo de execução.
-- O Astro 7 roda o `astro preview` destacado do terminal (com `astro preview stop`); para não derrubar o preview de outra pessoa, encerrar pelo pid.
+- `starlight-sidebar-topics` only looks up the topic for pages with a sidebar; a page without a topic and without `exclude` breaks the build with an error.
+- The plugin marks the current topic with the class `starlight-sidebar-topics-current`, without `aria-current`; the dropdown uses `starlight-sidebar-topics-dropdown-current-item`.
+- `bun run` creates a `node` pointing to Bun when Node is not on PATH; the "Bun only" failure came from the runtime (Bun 1.2 without `DecompressionStream`), not from the scripts.
+- Bun's `homedir()` does not follow a `HOME` changed at runtime.
+- Astro 7 runs `astro preview` detached from the terminal (with `astro preview stop`); to avoid taking down someone else's preview, stop it by pid.
 
-## Pendências
+## Pending items
 
-- Os títulos das páginas repetem entre specs ("1. Overview", "2. References"), e os resultados da busca não dizem de qual spec vem a página. Dá para incluir o nome da spec no título ou nos metadados do Pagefind.
-- A home é uma tabela única; agrupar por tópico ficaria coerente com a barra lateral.
-- No dropdown, Esc não fecha o menu e o item do tópico atual quase não se destaca no menu aberto (o botão já mostra o tópico atual).
-- Tópicos sem ícone ou selo (a configuração poderia aceitar `icon` e `badge` do plugin).
-- Os 3 `ls-remote` e os clones do modo remoto rodam em sequência; dá para paralelizar.
-- Pendências do v1 que seguem: ABNF sem destaque, âncoras duplicadas no `llms-full.txt`, avisos do Astro (coleção `i18n` vazia, bundle do mermaid acima de 500 kB).
+- Page titles repeat across specs ("1. Overview", "2. References"), and search results do not say which spec a page comes from. The spec name could be included in the title or in the Pagefind metadata.
+- The home page is a single table; grouping by topic would be consistent with the sidebar.
+- In the dropdown, Esc does not close the menu and the current topic item barely stands out in the open menu (the button already shows the current topic).
+- Topics without an icon or badge (the configuration could accept the plugin's `icon` and `badge`).
+- The 3 `ls-remote` calls and the remote mode clones run in sequence; they can be parallelized.
+- Remaining v1 pending items: ABNF without highlighting, duplicate anchors in `llms-full.txt`, Astro warnings (empty `i18n` collection, mermaid bundle above 500 kB).
 
-## Próximos passos
+## Next steps
 
-- Integrar o branch `feat/sidebar-topics` (coordenador).
-- Quando a extensão `async` sair da CRUD, mover a spec em `nav` e `specs`; nenhuma mudança de código é necessária.
+- Integrate the `feat/sidebar-topics` branch (coordinator).
+- When the `async` extension leaves the CRUD, move the spec in `nav` and `specs`; no code change is needed.

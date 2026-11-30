@@ -1,47 +1,47 @@
-# Versão de revisão, nome da spec na busca e home por tópico
+# Review version, spec name in search and home page by topic
 
-Data: 2026-11-11. Branch: `feat/review-search-home` (worktree `~/repos/scaleblocks/.worktrees/review-search-home`). Base: `5af50e1`.
+Date: 2026-11-11. Branch: `feat/review-search-home` (worktree `~/repos/scaleblocks/.worktrees/review-search-home`). Base: `5af50e1`.
 
-## Objetivo
+## Goal
 
-Três pedidos do coordenador: uma versão do site para revisão com anotações do Hypothesis num grupo privado; o nome da spec no título das páginas e nos resultados da busca, porque títulos como "1. Overview" se repetem; e a página inicial agrupada por tópico.
+Three requests from the coordinator: a version of the site for review with Hypothesis annotations in a private group; the spec name in the page titles and in the search results, because titles such as "1. Overview" repeat; and the home page grouped by topic.
 
-## O que mudou
+## What changed
 
-- **Revisão com Hypothesis.** Com `LINGODATA_REVIEW=1` e `LINGODATA_HYPOTHESIS_GROUP`, todas as páginas carregam o cliente do Hypothesis com a barra aberta, destaques sempre visíveis e o grupo como único grupo (`group` e `groupsAllowlist`). Sem a variável, nenhum script de terceiros. Lógica em `src/site/review.ts`, ligada no `head` do Starlight pelo `astro.config.mjs`.
-- **Canonical.** O Starlight já escreve `<link rel="canonical">` a partir do `site`; documentado que as anotações se prendem à URL da página e que um build de revisão deve ter `LINGODATA_SITE_URL`.
-- **Título e busca.** `<title>` e `og:title` viram `Base · 1. Overview`; o Pagefind mostra o mesmo título nos resultados. O H1 não muda.
-- **Home.** Uma seção por tópico e uma subseção por grupo de `nav`, cada uma com a tabela das suas specs.
+- **Review with Hypothesis.** With `LINGODATA_REVIEW=1` and `LINGODATA_HYPOTHESIS_GROUP`, all pages load the Hypothesis client with the sidebar open, highlights always visible and the group as the only group (`group` and `groupsAllowlist`). Without the variable, no third-party script. Logic in `src/site/review.ts`, wired into Starlight's `head` by `astro.config.mjs`.
+- **Canonical.** Starlight already writes `<link rel="canonical">` from `site`; documented that annotations attach to the page URL and that a review build must have `LINGODATA_SITE_URL`.
+- **Title and search.** `<title>` and `og:title` become `Base · 1. Overview`; Pagefind shows the same title in the results. The H1 does not change.
+- **Home page.** One section per topic and one subsection per `nav` group, each with the table of its specs.
 
-## Decisões
+## Decisions
 
-Itens 26 a 29 de `docs/decisions.md`. Principais:
+Items 26 to 29 of `docs/decisions.md`. Main ones:
 
-- "Grupo de foco" implementado com a opção `group` do cliente; a opção `focus` da documentação só aceita usuário.
-- `LINGODATA_REVIEW` lida só pelo Astro; valores aceitos `1`, `0` ou vazio; ID de grupo validado.
-- Título da busca por `data-pagefind-meta="title"` com conteúdo num elemento oculto e ignorado pelo índice.
+- "Focus group" implemented with the client's `group` option; the `focus` option in the documentation only accepts a user.
+- `LINGODATA_REVIEW` read only by Astro; accepted values `1`, `0` or empty; group ID validated.
+- Search title through `data-pagefind-meta="title"` with the content in a hidden element ignored by the index.
 
-## Resultado
+## Result
 
-- Build normal (`LINGODATA_SOURCE_ROOT=~/repos bun run build`): 10 specs, 46 seções, 405 regras, 0 erros e 0 avisos do gerador; 48 páginas; 0 links quebrados; nenhuma referência a `hypothes.is` no `dist/`.
-- Build de revisão (com `LINGODATA_REVIEW=1`, grupo `myRNybBr` e URL do site): as 48 páginas carregam o Hypothesis; canonical presente; 0 links quebrados. Com `LINGODATA_REVIEW=1` e grupo vazio: aviso e nenhum script.
-- Testes: 185 unitários e 2 de ponta a ponta passando; `typecheck` limpo.
-- Navegador (Playwright, servidores estáticos nas portas 4333 e 4334, já encerrados): 12 conferências passando. No build de revisão, a barra do Hypothesis abre no grupo `myRNybBr` e pede login ("Group unavailable… You may need to log in"), o esperado para um grupo privado sem sessão; no build normal, nenhuma requisição a outro host. Título `Base · 1. Overview | Lingo Data` com H1 `1. Overview`; a busca por "overview" mostra `HTTP · 1. Overview`, `MCP · 1. Overview` e `Base · 1. Overview`; a home mostra ECSON, UnQuery e CRUD API (Base, Extensions, Protocols).
-- O grupo existe na API do Hypothesis: `lingodata-review`, privado (conferido com o token local, que não foi gravado).
+- Normal build (`LINGODATA_SOURCE_ROOT=~/repos bun run build`): 10 specs, 46 sections, 405 rules, 0 errors and 0 generator warnings; 48 pages; 0 broken links; no reference to `hypothes.is` in `dist/`.
+- Review build (with `LINGODATA_REVIEW=1`, group `myRNybBr` and site URL): the 48 pages load Hypothesis; canonical present; 0 broken links. With `LINGODATA_REVIEW=1` and an empty group: warning and no script.
+- Tests: 185 unit and 2 end-to-end passing; `typecheck` clean.
+- Browser (Playwright, static servers on ports 4333 and 4334, already stopped): 12 checks passing. In the review build, the Hypothesis sidebar opens on the group `myRNybBr` and asks for login ("Group unavailable… You may need to log in"), as expected for a private group without a session; in the normal build, no request to another host. Title `Base · 1. Overview | Lingo Data` with H1 `1. Overview`; searching for "overview" shows `HTTP · 1. Overview`, `MCP · 1. Overview` and `Base · 1. Overview`; the home page shows ECSON, UnQuery and CRUD API (Base, Extensions, Protocols).
+- The group exists in the Hypothesis API: `lingodata-review`, private (checked with the local token, which was not saved).
 
-## Aprendizados
+## Learnings
 
-- O cliente do Hypothesis lê `group` do JSON de configuração como grupo de link direto; `focus` filtra por usuário.
-- O Starlight já emite canonical quando há `site`; o Hypothesis usa esse link para identificar o documento.
-- No Pagefind, `data-pagefind-ignore` tira o texto do índice mas mantém metadados; no atributo `data-pagefind-meta="chave:valor"`, a vírgula separa metadados.
+- The Hypothesis client reads `group` from the JSON configuration as a direct link group; `focus` filters by user.
+- Starlight already emits canonical when there is a `site`; Hypothesis uses that link to identify the document.
+- In Pagefind, `data-pagefind-ignore` removes the text from the index but keeps metadata; in the `data-pagefind-meta="key:value"` attribute, the comma separates metadata.
 
-## Pendências
+## Pending items
 
-- Conferir logado no Hypothesis que a barra mostra só o grupo `lingodata-review` e que anotar funciona (precisa da conta do autor).
-- Definir a URL publicada da versão de revisão; sem ela, as anotações ficam presas ao host que servir as páginas.
-- O cliente do Hypothesis também chama `sentry.io` (relatório de erros do próprio cliente), só no build de revisão.
+- Check, logged in to Hypothesis, that the sidebar shows only the group `lingodata-review` and that annotating works (needs the author's account).
+- Define the published URL of the review version; without it, annotations stay attached to the host serving the pages.
+- The Hypothesis client also calls `sentry.io` (the client's own error reporting), only in the review build.
 
-## Próximos passos
+## Next steps
 
-- Integrar `feat/review-search-home`.
-- Publicar o build de revisão com `LINGODATA_SITE_URL` definitiva e convidar os revisores para o grupo.
+- Integrate `feat/review-search-home`.
+- Publish the review build with the final `LINGODATA_SITE_URL` and invite the reviewers to the group.

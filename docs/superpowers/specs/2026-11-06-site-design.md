@@ -1,54 +1,54 @@
-# Site das specs Lingo Data: design
+# Lingo Data specs site: design
 
-Design escrito em 2026-11-06 pelo coordenador (agente Claude da sessão de revisão das specs), a partir das decisões do autor, Gustavo Gondim. Destinado ao agente que vai planejar (`superpowers:writing-plans`) e construir este repositório.
+Design written on 2026-11-06 by the coordinator (the Claude agent of the specs review session), based on the decisions of the author, Gustavo Gondim. Intended for the agent that will plan (`superpowers:writing-plans`) and build this repository.
 
-## 1. Intenção e porquê
+## 1. Intent and rationale
 
-A família **Lingo Data** é um conjunto de especificações abertas para interoperabilidade de dados ("qualquer fonte, qualquer cliente, a mesma linguagem"): **ECSON** (serialização de tipos sobre JSON), **UnQuery** (filtros) e **CRUD API** (Base, extensões e protocolos HTTP e MCP). As specs acabaram de ser revisadas e reescritas num formato novo, **Markdown + YAML**, um arquivo por seção, com as regras normativas em blocos YAML.
+The **Lingo Data** family is a set of open specifications for data interoperability ("any source, any client, the same language"): **ECSON** (type serialization over JSON), **UnQuery** (filters) and **CRUD API** (Base, extensions and HTTP and MCP protocols). The specs were just reviewed and rewritten in a new format, **Markdown + YAML**, one file per section, with the normative rules in YAML blocks.
 
-Até a versão 0.1, a fonte canônica era um site Starlight com as regras num SQLite editado à mão. Agora a fonte são os arquivos de texto nos repositórios de cada família, e o SQLite passa a ser **gerado**. Este repositório (`lingodata/site`) é o lugar que junta as specs de vários repositórios e gera todas as saídas publicáveis.
+Up to version 0.1, the canonical source was a Starlight site with the rules in a hand-edited SQLite database. Now the source is the text files in each family's repositories, and the SQLite becomes **generated**. This repository (`lingodata/site`) is the place that gathers the specs from several repositories and generates all publishable outputs.
 
-O "gerador" é o programa de build deste repositório: lê os arquivos das specs, valida, e produz o site, o SQLite, o markdown puro por spec e o `llms.txt`. Uma analogia: os repositórios das famílias são os manuscritos, e o gerador é a gráfica que monta o livro, o índice e a versão digital.
+The "generator" is the build program of this repository: it reads the spec files, validates them, and produces the site, the SQLite, the plain markdown per spec and `llms.txt`. An analogy: the family repositories are the manuscripts, and the generator is the print shop that assembles the book, the index and the digital version.
 
-## 2. Objetivos, não objetivos e anti-objetivos
+## 2. Goals, non-goals and anti-goals
 
-### Objetivos
+### Goals
 
-1. Juntar as 10 specs (seção 4) a partir dos repositórios de origem, por **clone parcial (sparse checkout) por spec e por ref** (tag ou branch).
-2. Validar o conteúdo das specs e **falhar o build** quando houver erro (seção 6).
-3. Gerar:
-   - um **site Starlight**, com uma área por spec, as regras renderizadas e navegáveis;
-   - um **SQLite** com specs, seções e regras;
-   - **markdown puro por spec** (um arquivo por spec, legível sem o site);
-   - **`llms.txt`** no formato de [llmstxt.org](https://llmstxt.org/).
-4. **Resolver os links internos**: referências entre seções e entre specs, inclusive os links antigos do site 0.1 que ainda estão no texto, sem nenhum link quebrado no site gerado.
+1. Gather the 10 specs (section 4) from the source repositories, by **partial clone (sparse checkout) per spec and per ref** (tag or branch).
+2. Validate the content of the specs and **fail the build** when there is an error (section 6).
+3. Generate:
+   - a **Starlight site**, with one area per spec, with the rules rendered and navigable;
+   - a **SQLite** with specs, sections and rules;
+   - **plain markdown per spec** (one file per spec, readable without the site);
+   - **`llms.txt`** in the [llmstxt.org](https://llmstxt.org/) format.
+4. **Resolve internal links**: references between sections and between specs, including the old links from the 0.1 site that are still in the text, with no broken link in the generated site.
 
-### Não objetivos (desta primeira versão)
+### Non-goals (of this first version)
 
-- Deploy, hospedagem e domínio.
-- Várias versões por spec no site (vem depois da primeira tag publicada).
-- Relatório de cobertura da suíte de conformidade.
-- Tema visual próprio, logotipo, identidade da marca (o nome Lingo Data é provisório).
-- Editar specs: o site só lê; mudanças nas specs acontecem nos repositórios de origem.
+- Deploy, hosting and domain.
+- Multiple versions per spec on the site (comes after the first published tag).
+- Conformance suite coverage report.
+- Own visual theme, logo, brand identity (the name Lingo Data is provisional).
+- Editing specs: the site only reads; changes to the specs happen in the source repositories.
 
-### Anti-objetivos
+### Anti-goals
 
-- **Não** reaproveitar a stack, o código ou a estrutura do site 0.1 (`scaleblocks/crud`, pasta `spec/`). Ele serve só para entender o que existia. O autor pediu explicitamente: "não se apegue a nenhuma stack anterior".
-- **Não** copiar o conteúdo das specs para dentro deste repositório como fonte. As specs ficam nos repositórios de origem; aqui só o que for gerado (e, se necessário, cache local ignorado pelo git).
-- **Não** alterar o texto normativo das specs para "fazer o build passar". Se o conteúdo tem erro, o build falha e o erro é reportado ao coordenador.
+- **Do not** reuse the stack, code or structure of the 0.1 site (`scaleblocks/crud`, `spec/` folder). It serves only to understand what existed. The author explicitly asked: "don't get attached to any previous stack".
+- **Do not** copy the content of the specs into this repository as a source. The specs stay in the source repositories; here only what is generated (and, if necessary, a local cache ignored by git).
+- **Do not** change the normative text of the specs to "make the build pass". If the content has an error, the build fails and the error is reported to the coordinator.
 
-## 3. Restrições
+## 3. Constraints
 
-- **Astro e Starlight na última versão estável** no momento da construção. Conferido em 2026-11-06 no npm: `astro` 7.4.7 e `@astrojs/starlight` 0.42.10 (peer `astro ^7.2.10`). Confira de novo ao começar e use a mais recente.
-- **TypeScript** para o gerador e o site, independente de runtime quando possível (o autor decidiu TypeScript sem runtime fixo para as libs da família). **Bun** como ferramenta de desenvolvimento. Ambiente local: Node 24.19, Bun 1.2.19.
-- Os repositórios de origem são **privados** no GitHub (`scaleblocks/ecson`, `scaleblocks/unquery`, `scaleblocks/crud`). O clone usa a autenticação já configurada (`gh`/SSH). Para desenvolvimento local e testes, deve ser possível apontar cada spec para um **caminho local** em vez de um clone (os repositórios estão em `~/repos/scaleblocks/{ecson,unquery,crud}`).
-- Licença deste repositório: Apache 2.0 (já no `LICENSE`), a mesma do texto das specs.
-- Trabalho sempre em **git worktrees**; commits terminam com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. **O agente construtor não faz push** nem cria nada no GitHub: o coordenador integra e publica.
-- Textos das specs são em inglês; documentação interna deste repositório pode ser em português.
+- **Astro and Starlight at the latest stable version** at build time. Checked on 2026-11-06 on npm: `astro` 7.4.7 and `@astrojs/starlight` 0.42.10 (peer `astro ^7.2.10`). Check again at the start and use the most recent.
+- **TypeScript** for the generator and the site, runtime independent when possible (the author decided on TypeScript without a fixed runtime for the family's libs). **Bun** as a development tool. Local environment: Node 24.19, Bun 1.2.19.
+- The source repositories are **private** on GitHub (`scaleblocks/ecson`, `scaleblocks/unquery`, `scaleblocks/crud`). The clone uses the authentication already configured (`gh`/SSH). For local development and tests, it must be possible to point each spec to a **local path** instead of a clone (the repositories are in `~/repos/scaleblocks/{ecson,unquery,crud}`).
+- License of this repository: Apache 2.0 (already in `LICENSE`), the same as the specs text.
+- Always work in **git worktrees**; commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. **The builder agent does not push** or create anything on GitHub: the coordinator integrates and publishes.
+- The specs texts are in English; internal documentation of this repository may be in Portuguese.
 
-## 4. As specs de origem
+## 4. The source specs
 
-| Spec | Repositório | Caminho | Versão atual |
+| Spec | Repository | Path | Current version |
 |---|---|---|---|
 | `ecson` | `scaleblocks/ecson` | `spec/` | `0.2.0` (status `draft`) |
 | `unquery` | `scaleblocks/unquery` | `spec/` | `0.1.0` (status `draft`) |
@@ -61,113 +61,113 @@ O "gerador" é o programa de build deste repositório: lê os arquivos das specs
 | `http` | `scaleblocks/crud` | `specs/http/` | `0.2.0` (status `draft`) |
 | `mcp` | `scaleblocks/crud` | `specs/mcp/` | `0.2.0` (status `draft`) |
 
-Nenhuma spec tem tag ainda. A lista de specs fica numa configuração deste repositório, com repositório, caminho e **ref** de cada spec; até a primeira publicação, a ref é `main`.
+No spec has a tag yet. The list of specs lives in a configuration of this repository, with the repository, path and **ref** of each spec; until the first publication, the ref is `main`.
 
-A extensão `async` vai sair da CRUD no futuro (será juntada com events e batch numa spec separada). O gerador não deve supor que a lista de specs é fixa.
+The `async` extension will leave CRUD in the future (it will be merged with events and batch into a separate spec). The generator must not assume that the list of specs is fixed.
 
-## 5. Formato de origem (o que o gerador lê)
+## 5. Source format (what the generator reads)
 
-Cada spec é uma pasta com:
+Each spec is a folder with:
 
-- `spec.yaml`: `name`, `title`, `version` (SemVer `0.x.0`, sem sufixo; o rascunho é indicado por `status: draft`), `status`, `license`, `family` (`lingodata`) e, nas specs da CRUD, `base` (range node-semver da Base exigido, ex. `^0.2.0`), `extensions` (mapa nome → range) e, no MCP, `mcp` (revisão do MCP).
+- `spec.yaml`: `name`, `title`, `version` (SemVer `0.x.0`, no suffix; the draft is indicated by `status: draft`), `status`, `license`, `family` (`lingodata`) and, in the CRUD specs, `base` (node-semver range of the required Base, e.g. `^0.2.0`), `extensions` (name → range map) and, in MCP, `mcp` (MCP revision).
 - `LICENSE`.
-- `sections/NN-slug.md`: um arquivo por seção, em ordem numérica.
+- `sections/NN-slug.md`: one file per section, in numeric order.
 
-Cada seção:
+Each section:
 
-- **Frontmatter YAML**: `spec`, `section` (número, como string), `title`, `reviewed` (data ou `partial`).
-- **Prosa em Markdown** (títulos `#`, `##`, `###` com numeração no próprio texto, como `## 3.1 Paths`).
-- **Regras normativas** em blocos de código ` ```yaml rule `, com os campos `code` (identificador em maiúsculas, único na spec), `requirement` (`MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT`, `MAY`), `text` (Markdown) e, opcionalmente, `since` (versão SemVer). Campos extras são permitidos (ex.: `implements`). (Atualizado em 2026-11-12: `since` deixou de ser obrigatório por decisão do autor; ver decisão 30 em `docs/decisions.md`.)
-- **Referências a regras de outras seções** em blocos ` ```yaml rule-ref ` com `code`.
-- **Blocos informativos** no estilo de diretivas do Starlight: `:::note`, `:::tip`, `:::caution`, com título opcional entre colchetes (`:::note[Rationale]`, `:::tip[Example]`, `:::caution[Requires the Views extension]`). Contagem atual: 111 `note`, 68 `tip`, 18 `caution`.
-- **Referências textuais**, que hoje são só texto e devem virar links quando possível:
-  - a regras da mesma spec: `` `CODE` `` (ex.: `` `VIEW_PARAMS` ``);
-  - a regras de outra spec: `` Base `REPR_PLAIN_JSON` ``, `` Schema `SCHEMA_NULL` ``, `` (Views `VIEW_COMBO_QUERY`) ``, `` ECSON `PLAIN_FORM_READ` ``;
-  - a seções: `section 1.4`, `Base section 3.3.1`, `ECSON section 5.3`.
-- **Links antigos do site 0.1**, ainda no texto, que precisam ser resolvidos para os caminhos novos: `/base/terminology/#slug`, `/base/general/#313-resource-ids`, `/base/general/#321-definition-and-representation`, `/base/general/#341-content-negotiation`.
+- **YAML frontmatter**: `spec`, `section` (number, as a string), `title`, `reviewed` (date or `partial`).
+- **Markdown prose** (headings `#`, `##`, `###` with numbering in the text itself, such as `## 3.1 Paths`).
+- **Normative rules** in ` ```yaml rule ` code blocks, with the fields `code` (uppercase identifier, unique in the spec), `requirement` (`MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT`, `MAY`), `text` (Markdown) and, optionally, `since` (SemVer version). Extra fields are allowed (e.g. `implements`). (Updated on 2026-11-12: `since` is no longer required by decision of the author; see decision 30 in `docs/decisions.md`.)
+- **References to rules in other sections** in ` ```yaml rule-ref ` blocks with `code`.
+- **Informative blocks** in the style of Starlight directives: `:::note`, `:::tip`, `:::caution`, with an optional title in brackets (`:::note[Rationale]`, `:::tip[Example]`, `:::caution[Requires the Views extension]`). Current count: 111 `note`, 68 `tip`, 18 `caution`.
+- **Textual references**, which today are only text and should become links when possible:
+  - to rules of the same spec: `` `CODE` `` (e.g. `` `VIEW_PARAMS` ``);
+  - to rules of another spec: `` Base `REPR_PLAIN_JSON` ``, `` Schema `SCHEMA_NULL` ``, `` (Views `VIEW_COMBO_QUERY`) ``, `` ECSON `PLAIN_FORM_READ` ``;
+  - to sections: `section 1.4`, `Base section 3.3.1`, `ECSON section 5.3`.
+- **Old links from the 0.1 site**, still in the text, that need to be resolved to the new paths: `/base/terminology/#slug`, `/base/general/#313-resource-ids`, `/base/general/#321-definition-and-representation`, `/base/general/#341-content-negotiation`.
 
-Hoje são 405 regras no total (ECSON 58, UnQuery 40, CRUD 307) e 29 `rule-ref`, todos dentro da Base. Há também blocos de código `mermaid` (2), `abnf` (2), `http` (13), `json` (14), `json5` (1) e tabelas Markdown. Uma validação rápida existente, em Ruby, só confere os 4 campos e códigos duplicados; o gerador a substitui.
+Today there are 405 rules in total (ECSON 58, UnQuery 40, CRUD 307) and 29 `rule-ref`, all inside Base. There are also code blocks of `mermaid` (2), `abnf` (2), `http` (13), `json` (14), `json5` (1) and Markdown tables. An existing quick validation, in Ruby, only checks the 4 fields and duplicate codes; the generator replaces it.
 
-## 6. Validação (o build falha quando)
+## 6. Validation (the build fails when)
 
-- Falta um dos campos obrigatórios de uma regra, ou `requirement` não é um dos 5 valores, ou `since`, quando presente, não é SemVer.
-- Há `code` duplicado dentro de uma spec.
-- Um `rule-ref` aponta para um código que não existe na spec.
-- O frontmatter de uma seção não bate com a pasta (`spec`) ou falta `title`/`section`.
-- `spec.yaml` está incompleto ou inválido (ex.: range node-semver inválido).
-- O site tem links internos quebrados.
-- Uma referência textual reconhecida (`` Spec `CODE` ``) aponta para regra inexistente: **aviso** (não falha), listado no relatório do build. O construtor pode propor tornar isso erro depois de ver quantos casos existem.
+- One of the required fields of a rule is missing, or `requirement` is not one of the 5 values, or `since`, when present, is not SemVer.
+- There is a duplicate `code` within a spec.
+- A `rule-ref` points to a code that does not exist in the spec.
+- The frontmatter of a section does not match the folder (`spec`) or `title`/`section` is missing.
+- `spec.yaml` is incomplete or invalid (e.g. invalid node-semver range).
+- The site has broken internal links.
+- A recognized textual reference (`` Spec `CODE` ``) points to a nonexistent rule: **warning** (does not fail), listed in the build report. The builder may propose making this an error after seeing how many cases there are.
 
-As mensagens de erro citam arquivo, linha e código da regra.
+Error messages cite the file, line and rule code.
 
-## 7. Saídas
+## 7. Outputs
 
-### 7.1 Site Starlight
+### 7.1 Starlight site
 
-- Uma área por spec, com as seções em ordem; navegação agrupada por família (ECSON, UnQuery, CRUD API: Base, extensões, protocolos).
-- Cada regra renderizada de forma destacada, com o código como **âncora estável** (link direto para a regra), o nível de requisito visível (badge ou equivalente) e o `since`, quando houver.
-- `rule-ref` renderizado como referência à regra original (com link), não como cópia silenciosa.
-- Blocos informativos como os componentes de aviso do Starlight.
-- Uma página inicial simples com a lista das specs, versão e status.
-- Busca do próprio Starlight.
+- One area per spec, with the sections in order; navigation grouped by family (ECSON, UnQuery, CRUD API: Base, extensions, protocols).
+- Each rule rendered prominently, with the code as a **stable anchor** (direct link to the rule), the requirement level visible (badge or equivalent) and the `since`, when present.
+- `rule-ref` rendered as a reference to the original rule (with a link), not as a silent copy.
+- Informative blocks as Starlight's aside components.
+- A simple home page with the list of specs, version and status.
+- Starlight's own search.
 
 ### 7.2 SQLite
 
-Um banco gerado com, no mínimo: specs (nome, título, versão, status, dependências), seções (spec, número, título, slug, ordem), regras (spec, código, requisito, texto, `since`, seção, campos extras) e referências (de onde para onde). O esquema exato fica com o construtor; documente-o.
+A generated database with, at a minimum: specs (name, title, version, status, dependencies), sections (spec, number, title, slug, order), rules (spec, code, requirement, text, `since`, section, extra fields) and references (from where to where). The exact schema is up to the builder; document it.
 
-### 7.3 Markdown puro por spec
+### 7.3 Plain markdown per spec
 
-Um arquivo `.md` por spec, legível sem o site: seções em ordem, regras renderizadas como texto (código, requisito, `since`, texto), blocos informativos marcados como não normativos, links resolvidos para âncoras do próprio arquivo ou URLs do site.
+One `.md` file per spec, readable without the site: sections in order, rules rendered as text (code, requirement, `since`, text), informative blocks marked as non-normative, links resolved to anchors of the file itself or site URLs.
 
 ### 7.4 `llms.txt`
 
-No formato de llmstxt.org: H1 com o nome, blockquote com o resumo, e seções com listas de links para o markdown de cada spec. Considere também um `llms-full.txt` com todas as specs concatenadas.
+In the llmstxt.org format: H1 with the name, blockquote with the summary, and sections with lists of links to the markdown of each spec. Also consider an `llms-full.txt` with all the specs concatenated.
 
-## 8. O que já foi decidido (pelo autor)
+## 8. What has already been decided (by the author)
 
-- Fonte em Markdown + YAML, um arquivo por seção, prosa e regras juntas; SQLite gerado no build, só para o site consultar.
-- Saídas: site Starlight, markdown puro por spec e `llms.txt`. Formato Internet-Draft fica para depois.
-- Normativo e informativo juntos e marcados no mesmo arquivo; o site mostra os informativos, e o markdown os mantém como não normativos.
-- Repositórios por família; o site num repositório próprio, juntando as specs por clone parcial por tag (por ref, até existirem tags).
-- Licença Apache 2.0 para o texto das specs.
-- Versão própria por spec em `0.x`; o 1.0 vem com o servidor de referência e a suíte de conformidade.
-- Escopo da primeira versão como na seção 2.
-- Astro e Starlight na última versão; nenhuma stack anterior é obrigatória.
+- Source in Markdown + YAML, one file per section, prose and rules together; SQLite generated at build time, only for the site to query.
+- Outputs: Starlight site, plain markdown per spec and `llms.txt`. Internet-Draft format is left for later.
+- Normative and informative together and marked in the same file; the site shows the informative ones, and the markdown keeps them as non-normative.
+- Repositories per family; the site in its own repository, gathering the specs by partial clone by tag (by ref, until tags exist).
+- Apache 2.0 license for the specs text.
+- Own version per spec in `0.x`; 1.0 comes with the reference server and the conformance suite.
+- Scope of the first version as in section 2.
+- Astro and Starlight at the latest version; no previous stack is mandatory.
 
-## 9. O que fica com o construtor
+## 9. What is left to the builder
 
-- Arquitetura do gerador (etapas, módulos, como alimenta o Astro: content collections, loader próprio, arquivos gerados), formato do arquivo de configuração das specs, nomes de comandos.
-- Como resolver links antigos e referências textuais (mapa explícito, heurística ou ambos), desde que o resultado tenha zero links quebrados.
-- Componentes visuais das regras, desde que cumpram a seção 7.1.
-- Esquema do SQLite.
-- Bibliotecas de parsing (Markdown, YAML, SemVer) e de testes.
-- Estratégia de testes: o autor quer o fluxo do superpowers (TDD); use fixtures pequenas de specs para os testes do gerador e um teste de ponta a ponta com as 10 specs reais (pelos caminhos locais).
-- Chamadas do coordenador neste documento, que o construtor pode questionar: licença Apache 2.0 do repositório; referências textuais quebradas como aviso, não erro; `llms-full.txt` opcional.
+- Architecture of the generator (stages, modules, how it feeds Astro: content collections, own loader, generated files), format of the specs configuration file, command names.
+- How to resolve old links and textual references (explicit map, heuristic or both), as long as the result has zero broken links.
+- Visual components of the rules, as long as they fulfill section 7.1.
+- SQLite schema.
+- Parsing libraries (Markdown, YAML, SemVer) and testing libraries.
+- Testing strategy: the author wants the superpowers flow (TDD); use small spec fixtures for the generator tests and an end-to-end test with the 10 real specs (through the local paths).
+- Calls made by the coordinator in this document, which the builder may question: Apache 2.0 license of the repository; broken textual references as a warning, not an error; optional `llms-full.txt`.
 
-## 9.1 Respostas da checagem do construtor (chamadas do coordenador)
+## 9.1 Answers to the builder's check (coordinator's calls)
 
-A checagem do construtor (superpowers) levantou as perguntas abaixo; todas foram respondidas pelo coordenador, a partir dos registros, e podem ser questionadas.
+The builder's check (superpowers) raised the questions below; all were answered by the coordinator, based on the records, and may be questioned.
 
-1. **URLs e links antigos.** Cada seção é uma página em `/<spec>/<slug>/`, com o slug do nome do arquivo sem o prefixo numérico (ex.: `/base/general-rules/`). Âncoras dos títulos seguem o slug do título (ex.: `### 3.1.3 Resource IDs` vira `#313-resource-ids`). Os links antigos do site 0.1 são resolvidos por um **mapa explícito na configuração** deste repositório (ex.: `/base/general/` para `/base/general-rules/`, `/base/terminology/#slug` para a seção 2.6 da Base, `#26-general-terminology`), sem alterar o texto das specs. O coordenador vai corrigir os links na origem depois; o mapa deve aceitar ficar vazio.
-2. **SQLite.** É um artefato do build, "só para o site consultar" (decisão do autor). Pode ser publicado no diretório de saída para download, com o esquema documentado, mas **não é contrato estável** nesta versão. O site pode ler o SQLite ou os arquivos diretamente: escolha do construtor.
-3. **Referências entre specs.** `rule-ref` ganha um campo opcional `spec` para apontar para outra spec, validado como os demais (hoje nenhum o usa). Referências textuais reconhecidas são só as que citam uma spec da configuração pelo nome usado no texto (`Base`, `ECSON`, `UnQuery`, `Schema`, `Views`, `Metadata`, `Relationships`, `Async`, `HTTP`, `MCP`) seguido de `` `CODE` `` ou de `section N`; `` `CODE` `` sozinho e `section N` sozinho valem para a spec corrente. Qualquer outra coisa (ex.: "ECSON 0.1.0-draft", "JSON Schema 2020-12") é ignorada em silêncio. Só as reconhecidas e quebradas geram aviso.
-4. **Compatibilidade de versões.** O gerador verifica `base`, `extensions` e os ranges contra as versões reais das specs na configuração e **avisa** (não falha). As versões não têm sufixo `-draft` (decisão do autor em 2026-11-06: rascunho é `status: draft`), então `^0.2.0` casa com `0.2.0` pelo node-semver. O campo `mcp` é só exibido.
-5. **Reprodutibilidade.** O gerador registra o SHA resolvido de cada spec num manifesto do build, no SQLite e no rodapé ou página de cada spec. Cache local fora do git, invalidado pelo SHA. Sem autenticação para clonar, falha com mensagem clara indicando o modo de caminho local.
-6. **URLs absolutas.** `site` do Astro configurável, sem domínio real por padrão (links relativos onde for possível; o `llms.txt` usa a base configurada). Os `.md` por spec e o `llms.txt` são servidos pelo próprio site (ex.: `/<spec>.md`, `/llms.txt`) e também ficam no diretório de saída.
-7. **Blocos de código.** Mermaid renderiza como diagrama se houver integração mantida e compatível com a versão atual do Astro; senão, fica como código. `abnf`, `http`, `json` e `json5` ficam como código, com realce quando o realçador suportar.
-8. **Operação.** Trailer de commit: siga a instrução de atribuição do seu ambiente, se houver; senão, a da seção 3. O gerador deve rodar com `node` (24, com remoção de tipos) e com `bun`; o executor de testes é escolha do construtor. O teste de ponta a ponta com as specs reais é pulado, com mensagem, quando os caminhos locais não existirem.
+1. **URLs and old links.** Each section is a page at `/<spec>/<slug>/`, with the slug from the file name without the numeric prefix (e.g. `/base/general-rules/`). Heading anchors follow the heading slug (e.g. `### 3.1.3 Resource IDs` becomes `#313-resource-ids`). The old links from the 0.1 site are resolved by an **explicit map in the configuration** of this repository (e.g. `/base/general/` to `/base/general-rules/`, `/base/terminology/#slug` to Base section 2.6, `#26-general-terminology`), without changing the specs text. The coordinator will fix the links at the source later; the map must accept being empty.
+2. **SQLite.** It is a build artifact, "only for the site to query" (author's decision). It may be published in the output directory for download, with the schema documented, but it is **not a stable contract** in this version. The site may read the SQLite or the files directly: builder's choice.
+3. **References between specs.** `rule-ref` gains an optional `spec` field to point to another spec, validated like the others (none uses it today). Recognized textual references are only those that cite a spec from the configuration by the name used in the text (`Base`, `ECSON`, `UnQuery`, `Schema`, `Views`, `Metadata`, `Relationships`, `Async`, `HTTP`, `MCP`) followed by `` `CODE` `` or by `section N`; `` `CODE` `` alone and `section N` alone apply to the current spec. Anything else (e.g. "ECSON 0.1.0-draft", "JSON Schema 2020-12") is silently ignored. Only the recognized and broken ones generate a warning.
+4. **Version compatibility.** The generator checks `base`, `extensions` and the ranges against the real versions of the specs in the configuration and **warns** (does not fail). Versions have no `-draft` suffix (author's decision on 2026-11-06: draft is `status: draft`), so `^0.2.0` matches `0.2.0` in node-semver. The `mcp` field is only displayed.
+5. **Reproducibility.** The generator records the resolved SHA of each spec in a build manifest, in the SQLite and in the footer or page of each spec. Local cache outside git, invalidated by the SHA. Without authentication to clone, it fails with a clear message pointing to the local path mode.
+6. **Absolute URLs.** Astro's `site` is configurable, with no real domain by default (relative links where possible; `llms.txt` uses the configured base). The per-spec `.md` files and `llms.txt` are served by the site itself (e.g. `/<spec>.md`, `/llms.txt`) and also stay in the output directory.
+7. **Code blocks.** Mermaid renders as a diagram if there is a maintained integration compatible with the current Astro version; otherwise it stays as code. `abnf`, `http`, `json` and `json5` stay as code, with highlighting when the highlighter supports it.
+8. **Operation.** Commit trailer: follow the attribution instruction of your environment, if any; otherwise, the one in section 3. The generator must run with `node` (24, with type stripping) and with `bun`; the test runner is the builder's choice. The end-to-end test with the real specs is skipped, with a message, when the local paths do not exist.
 
-## 10. Como trabalhar com o coordenador
+## 10. How to work with the coordinator
 
-- O coordenador acompanha pelo Paseo e avalia **resultados**, não cada linha de código.
-- Ao terminar o plano (`docs/superpowers/plans/`), siga direto para a execução, sem esperar aprovação, a menos que encontre uma decisão que mude o que será construído.
-- Pare e pergunte ao coordenador só quando uma decisão mudar o que será construído e não estiver neste documento. Dúvidas menores: decida, registre a decisão no plano ou num arquivo de decisões, e siga.
-- Ao terminar, deixe o trabalho num branch, com um resumo: o que funciona, como rodar (comandos), resultado do build com as 10 specs, avisos encontrados no conteúdo das specs e pendências.
+- The coordinator follows through Paseo and evaluates **results**, not each line of code.
+- When the plan is finished (`docs/superpowers/plans/`), go straight to execution, without waiting for approval, unless you find a decision that changes what will be built.
+- Stop and ask the coordinator only when a decision changes what will be built and is not in this document. Smaller doubts: decide, record the decision in the plan or in a decisions file, and move on.
+- When done, leave the work on a branch, with a summary: what works, how to run it (commands), the build result with the 10 specs, warnings found in the specs content and pending items.
 
-## 11. Referências
+## 11. References
 
-- Decisões do autor (grill me): `~/repos/scaleblocks/archive/_research/2026-11-04-ressurreicao-crud-spec/06-grill-me-respostas.md` (bloco 3: fonte e saídas; bloco 5: repositórios e site).
-- Handoff e backlog: mesma pasta, `14-handoff-backlog.md`.
-- Registros de revisão das specs: mesma pasta, `07` a `19`.
-- Site 0.1 antigo (só referência, não base): `~/repos/scaleblocks/crud/spec/`.
+- Author's decisions (grill me): `~/repos/scaleblocks/archive/_research/2026-11-04-ressurreicao-crud-spec/06-grill-me-respostas.md` (block 3: source and outputs; block 5: repositories and site).
+- Handoff and backlog: same folder, `14-handoff-backlog.md`.
+- Specs review records: same folder, `07` to `19`.
+- Old 0.1 site (reference only, not a base): `~/repos/scaleblocks/crud/spec/`.
 - Starlight: https://starlight.astro.build/ ; Astro: https://docs.astro.build/ ; llms.txt: https://llmstxt.org/

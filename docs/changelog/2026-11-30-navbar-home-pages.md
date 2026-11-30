@@ -1,46 +1,46 @@
-# Seletor na barra superior, home nova e publicação no GitHub Pages
+# Selector in the top bar, new home page and publishing on GitHub Pages
 
-Data: 2026-11-30. Branch: `feat/navbar-home-pages` (worktree `~/repos/lingodata/.worktrees/site-home`). Base: `a63ed30` (`origin/main`).
+Date: 2026-11-30. Branch: `feat/navbar-home-pages` (worktree `~/repos/lingodata/.worktrees/site-home`). Base: `a63ed30` (`origin/main`).
 
-## Objetivos
+## Goals
 
-1. Mover o seletor de specs da barra lateral para a barra superior, no desktop e no celular, com teclado e aria.
-2. Título "LingoData", sem espaço, em todo lugar.
-3. Publicar no GitHub Pages em `lingodata.3gr.am`, com redirecionamento das raízes das specs.
-4. Uma home melhor.
+1. Move the spec selector from the sidebar to the top bar, on desktop and mobile, with keyboard and aria.
+2. Title "LingoData", without a space, everywhere.
+3. Publish on GitHub Pages at `lingodata.3gr.am`, with redirection of the spec roots.
+4. A better home page.
 
-Pedidos que chegaram durante a sessão: licença Apache 2.0 com copyright 2026 Gustavo Gondim; CRUD em `lingodata/crud` (no lugar de `scaleblocks/crud`); secret obrigatório enquanto as libs forem privadas.
+Requests that arrived during the session: Apache 2.0 license with copyright 2026 Gustavo Gondim; CRUD in `lingodata/crud` (in place of `scaleblocks/crud`); mandatory secret while the libs are private.
 
-## O que mudou
+## What changed
 
-- Dependências: Astro 7.4.7 para 7.4.13, Starlight 0.42.10 para 0.43.2, astro-mermaid 2.2.0 para 2.2.1, mermaid 12.3.0 para 12.4.0; `starlight-sidebar-topics` 0.9.0 já era a última. Novo: `@playwright/test` 1.65.1. Saiu: `starlight-sidebar-topics-dropdown`. Changelogs conferidos: o Starlight 0.43 passou a respeitar o `scopedStyleStrategy` do Astro (padrão `attribute`), o que exige repassar atributos quando um componente passa `class` para um filho (feito no `TopicsMenu`); as versões de patch do Astro e do mermaid não têm mudança que afete o site.
-- Seletor de specs: `TopicsMenu.astro`, `Header.astro` e `Sidebar.astro` (decisão 35). A barra lateral só lista as seções da spec escolhida.
-- Título `LingoData` em `specs.config.yaml`, no `astro.config.mjs`, no README e no CSS. O texto das specs é de cada repositório e não mudou aqui (as specs já usam "LingoData").
-- URL `https://lingodata.3gr.am` em `site.url`, `static/CNAME`, redirecionamentos gerados (decisão 36): `/ecson`, `/estype` e `/unquery` vão para `introduction/`; `/base`, `/http` e `/mcp` para `overview/`; `/async`, `/metadata`, `/relationships`, `/schema` e `/views` para a seção única de cada uma.
-- CRUD em `lingodata/crud` (8 specs). O modo local espera `~/repos/lingodata/crud`; até ele ter commits, o build usa um diretório com links simbólicos (`/tmp/ld-sources`, ver README).
-- Home: `src/home/index.mdx` com hero, diagrama (`SpecDiagram.astro`), cartões com versão e status (`SpecCard.astro`), exemplos em abas (valor ECSON, schema ESType, filtro UnQuery, requisição CRUD por HTTP e por MCP, todos copiados das specs), implementações de referência, saídas para ferramentas (`llms.txt`, `llms-full.txt`, SQLite, `manifest.json`), tabelas de todas as specs e licença (decisão 37). `<title>` da home: "LingoData: open specifications for data interoperability" (antes saía "LingoData | LingoData").
-- Rodapé com a licença em toda página; `NOTICE` (decisão 40).
-- Workflow `.github/workflows/deploy.yml` (decisão 38), validado com `actionlint`.
-- Testes de navegador (decisão 39) e script `test:e2e` com gerador e navegador.
+- Dependencies: Astro 7.4.7 to 7.4.13, Starlight 0.42.10 to 0.43.2, astro-mermaid 2.2.0 to 2.2.1, mermaid 12.3.0 to 12.4.0; `starlight-sidebar-topics` 0.9.0 was already the latest. New: `@playwright/test` 1.65.1. Removed: `starlight-sidebar-topics-dropdown`. Changelogs checked: Starlight 0.43 started to respect Astro's `scopedStyleStrategy` (default `attribute`), which requires passing attributes along when a component passes `class` to a child (done in `TopicsMenu`); the Astro and mermaid patch versions have no change that affects the site.
+- Spec selector: `TopicsMenu.astro`, `Header.astro` and `Sidebar.astro` (decision 35). The sidebar only lists the sections of the chosen spec.
+- Title `LingoData` in `specs.config.yaml`, in `astro.config.mjs`, in the README and in the CSS. The text of the specs belongs to each repository and did not change here (the specs already use "LingoData").
+- URL `https://lingodata.3gr.am` in `site.url`, `static/CNAME`, generated redirects (decision 36): `/ecson`, `/estype` and `/unquery` go to `introduction/`; `/base`, `/http` and `/mcp` to `overview/`; `/async`, `/metadata`, `/relationships`, `/schema` and `/views` to the single section of each one.
+- CRUD in `lingodata/crud` (8 specs). Local mode expects `~/repos/lingodata/crud`; until it has commits, the build uses a directory with symbolic links (`/tmp/ld-sources`, see README).
+- Home page: `src/home/index.mdx` with hero, diagram (`SpecDiagram.astro`), cards with version and status (`SpecCard.astro`), examples in tabs (ECSON value, ESType schema, UnQuery filter, CRUD request over HTTP and over MCP, all copied from the specs), reference implementations, tool outputs (`llms.txt`, `llms-full.txt`, SQLite, `manifest.json`), tables of all the specs and license (decision 37). `<title>` of the home page: "LingoData: open specifications for data interoperability" (previously it came out as "LingoData | LingoData").
+- Footer with the license on every page; `NOTICE` (decision 40).
+- Workflow `.github/workflows/deploy.yml` (decision 38), validated with `actionlint`.
+- Browser tests (decision 39) and `test:e2e` script with generator and browser.
 
-## Resultado
+## Result
 
-- Build final com `LINGODATA_SOURCE_ROOT=/tmp/ld-sources LINGODATA_SITE_URL=https://lingodata.3gr.am`: 11 specs, 52 seções, 528 regras, 29 rule-refs, 634 referências; 0 erros, 0 avisos (nenhum exemplo da home divergente); 54 páginas mais 11 redirecionamentos; 0 links quebrados.
-- Com `LINGODATA_SOURCE_ROOT=~/repos`, o build falha só porque `~/repos/lingodata/crud` ainda não tem commits (o autor está criando o repositório).
-- Modo remoto do gerador conferido com a CRUD ainda em `scaleblocks/crud` (config temporária): 4 clones, mesmos números.
-- Testes: 206 unitários; 2 de ponta a ponta do gerador; 42 de navegador (desktop e mobile), mais 6 de prints.
-- Prints em `/tmp/ld-home/`: `home-desktop-light.png`, `home-desktop-dark.png`, `home-mobile-light.png`, `home-mobile-dark.png`, `selector-desktop.png`, `selector-mobile.png`.
+- Final build with `LINGODATA_SOURCE_ROOT=/tmp/ld-sources LINGODATA_SITE_URL=https://lingodata.3gr.am`: 11 specs, 52 sections, 528 rules, 29 rule-refs, 634 references; 0 errors, 0 warnings (no diverging home page example); 54 pages plus 11 redirects; 0 broken links.
+- With `LINGODATA_SOURCE_ROOT=~/repos`, the build fails only because `~/repos/lingodata/crud` still has no commits (the author is creating the repository).
+- Generator remote mode checked with the CRUD still in `scaleblocks/crud` (temporary config): 4 clones, same numbers.
+- Tests: 206 unit; 2 generator end-to-end; 42 browser (desktop and mobile), plus 6 screenshots.
+- Screenshots in `/tmp/ld-home/`: `home-desktop-light.png`, `home-desktop-dark.png`, `home-mobile-light.png`, `home-mobile-dark.png`, `selector-desktop.png`, `selector-mobile.png`.
 
-## Aprendizados
+## Learnings
 
-- Astro 7 detecta agentes de IA e manda `astro preview` para segundo plano (com saída JSON); `--ignore-lock` mantém o servidor em primeiro plano e permite várias instâncias.
-- Na publicação por GitHub Actions o arquivo `CNAME` é ignorado; o domínio é configurado em Settings > Pages, antes do DNS.
-- O Header do Starlight corta o título com `overflow: clip`: qualquer coisa com lista flutuante precisa ficar fora desse contêiner.
-- Em MDX, blocos de código cercados podem ter recuo (dentro de `<TabItem>`), porque o MDX desliga o código por recuo.
+- Astro 7 detects AI agents and sends `astro preview` to the background (with JSON output); `--ignore-lock` keeps the server in the foreground and allows several instances.
+- With GitHub Actions publishing, the `CNAME` file is ignored; the domain is configured in Settings > Pages, before the DNS.
+- Starlight's Header clips the title with `overflow: clip`: anything with a floating list needs to stay outside that container.
+- In MDX, fenced code blocks can be indented (inside `<TabItem>`), because MDX turns off indented code.
 
-## Pendências e próximos passos
+## Pending items and next steps
 
-- Autor: publicar `lingodata/crud`, ativar o Pages, DNS no Cloudflare e secret (passo a passo no README, seção "Publicação").
-- Quando `~/repos/lingodata/crud` tiver commits, rodar `LINGODATA_SOURCE_ROOT=~/repos bun run build` e apagar `/tmp/ld-sources`.
-- Os links das implementações de referência na home dão 404 para visitantes enquanto os repositórios das libs forem privados; a home diz isso.
-- Workflow nos repositórios das specs para disparar `repository_dispatch` (`specs-updated`).
+- Author: publish `lingodata/crud`, enable Pages, DNS in Cloudflare and secret (step by step in the README, "Publishing" section).
+- When `~/repos/lingodata/crud` has commits, run `LINGODATA_SOURCE_ROOT=~/repos bun run build` and delete `/tmp/ld-sources`.
+- The links to the reference implementations on the home page return 404 for visitors while the lib repositories are private; the home page says so.
+- Workflow in the spec repositories to trigger `repository_dispatch` (`specs-updated`).

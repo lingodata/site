@@ -1,26 +1,26 @@
-# `since` opcional nas regras
+# Optional `since` in rules
 
-Data: 2026-11-12. Branch: `feat/optional-since` (worktree `~/repos/scaleblocks/.worktrees/optional-since`). Base: `5212f9d`.
+Date: 2026-11-12. Branch: `feat/optional-since` (worktree `~/repos/scaleblocks/.worktrees/optional-since`). Base: `5212f9d`.
 
-## Objetivo
+## Goal
 
-O autor decidiu, na revisão, que o campo `since` das regras é desnecessário em toda a família, por enquanto. O coordenador já tirou o `since` das 405 regras nas worktrees das specs (`ecson-rev`, `unquery-rev`, `crud-rev`, ainda não integradas). O site precisa aceitar regras sem `since`.
+During the review, the author decided that the `since` field of the rules is unnecessary across the whole family, for now. The coordinator already removed `since` from the 405 rules in the spec worktrees (`ecson-rev`, `unquery-rev`, `crud-rev`, not yet integrated). The site needs to accept rules without `since`.
 
-## O que mudou
+## What changed
 
-- Validação: obrigatórios agora são `code`, `requirement` e `text`. `since` presente continua validado (texto e SemVer).
-- Sem `since`, nada de "since" no site, no Markdown simples, no `llms-full.txt`; no SQLite, a coluna fica nula. Cálculo único em `ruleSince()` (`parse.ts`).
-- Fixture: a regra `BETA_ONE` ficou sem `since`; testes novos para o site, o Markdown simples, o `llms-full.txt`, o SQLite e a validação.
-- O teste de ponta a ponta aceita `LINGODATA_SOURCE_ROOT` (padrão `~/repos`).
-- README (nova seção "Formato das regras"), esquema do SQLite, design e decisão 30.
+- Validation: `code`, `requirement` and `text` are now required. A present `since` is still validated (text and SemVer).
+- Without `since`, nothing about "since" on the site, in the plain Markdown, in `llms-full.txt`; in the SQLite, the column is null. Single computation in `ruleSince()` (`parse.ts`).
+- Fixture: the `BETA_ONE` rule is left without `since`; new tests for the site, the plain Markdown, `llms-full.txt`, the SQLite and the validation.
+- The end-to-end test accepts `LINGODATA_SOURCE_ROOT` (default `~/repos`).
+- README (new "Rule format" section), SQLite schema, design and decision 30.
 
-## Resultado
+## Result
 
-- Build com as specs sem `since` (`LINGODATA_SOURCE_ROOT=/tmp/lingodata-src`, symlinks `scaleblocks/{ecson,unquery,crud}` para as worktrees `*-rev`): 10 specs, 46 seções, 405 regras, 29 `rule-ref`, 335 referências, 0 erros e 0 avisos; 48 páginas; 0 links quebrados. Nenhum `since <versão>` no `dist/` (as ocorrências de "since" que restam são prosa das specs e a regra CSS `.ld-since`); SQLite com 405 regras e 0 `since` preenchidos.
-- Geração contra `~/repos` (specs ainda com `since`): 0 erros e 0 avisos; as regras mostram `since` como antes.
-- Testes: 187 unitários; 2 de ponta a ponta contra as worktrees e contra `~/repos`; `typecheck` limpo.
+- Build with the specs without `since` (`LINGODATA_SOURCE_ROOT=/tmp/lingodata-src`, symlinks `scaleblocks/{ecson,unquery,crud}` to the `*-rev` worktrees): 10 specs, 46 sections, 405 rules, 29 `rule-ref`, 335 references, 0 errors and 0 warnings; 48 pages; 0 broken links. No `since <version>` in `dist/` (the remaining occurrences of "since" are spec prose and the CSS rule `.ld-since`); SQLite with 405 rules and 0 `since` filled in.
+- Generation against `~/repos` (specs still with `since`): 0 errors and 0 warnings; the rules show `since` as before.
+- Tests: 187 unit; 2 end-to-end against the worktrees and against `~/repos`; `typecheck` clean.
 
-## Pendências
+## Pending items
 
-- Quando as worktrees das specs forem integradas, o build normal (`LINGODATA_SOURCE_ROOT=~/repos`) passa a sair sem `since` sem nenhuma mudança no site.
-- Se o `since` não voltar, dá para tirar a classe `.ld-since` e o campo do SQLite numa limpeza futura.
+- When the spec worktrees are integrated, the normal build (`LINGODATA_SOURCE_ROOT=~/repos`) will come out without `since` with no change to the site.
+- If `since` does not come back, the `.ld-since` class and the SQLite field can be removed in a future cleanup.

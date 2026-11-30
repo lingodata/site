@@ -1,18 +1,18 @@
-# Plano: tópicos na barra lateral e pendências do site v1
+# Plan: sidebar topics and pending items of site v1
 
-Data: 2026-11-06. Branch: `feat/sidebar-topics` (worktree `~/repos/scaleblocks/.worktrees/sidebar-topics`). Base: `0638c40`.
+Date: 2026-11-06. Branch: `feat/sidebar-topics` (worktree `~/repos/scaleblocks/.worktrees/sidebar-topics`). Base: `0638c40`.
 
-## Objetivo
+## Goal
 
-Cada família (ECSON, UnQuery, CRUD API) vira um tópico do `starlight-sidebar-topics`, com barra lateral própria, a partir de `nav` do `specs.config.yaml`. Junto, quatro pendências do site v1: favicon, scripts sob Bun, `--site-url` no Astro e clone único por repositório no modo remoto.
+Each family (ECSON, UnQuery, CRUD API) becomes a topic of `starlight-sidebar-topics`, with its own sidebar, built from `nav` in `specs.config.yaml`. Together with it, four pending items of site v1: favicon, scripts under Bun, `--site-url` in Astro and a single clone per repository in remote mode.
 
-## Tarefas
+## Tasks
 
-1. **Configuração.** Cada item de primeiro nível de `nav` é um tópico. `collapsed` no primeiro nível vira erro (um tópico não recolhe). O fixture passa `collapsed` para o subgrupo. Teste primeiro.
-2. **Gerador: tópicos.** `renderSidebar` passa a devolver tópicos `{ label, link, items }`, com `link` na primeira página do tópico. O gerador escreve `src/generated/astro.json` com `title`, `site` e `topics` no lugar de `sidebar.json`. Teste primeiro.
-3. **Astro.** Instalar `starlight-sidebar-topics` 0.9.0 (versão exata). `astro.config.mjs` lê `astro.json` e passa os tópicos ao plugin. Sem `astro.json` (gerador não rodou), usa o título e a URL da configuração e não liga o plugin. A home é `splash`, sem barra lateral, então fica fora dos tópicos sem `exclude`.
-4. **URL do site.** O gerador resolve a URL (`--site-url`, depois `LINGODATA_SITE_URL`, depois `site.url`), valida (vazia ou `http(s)` absoluta) e grava em `astro.json`. O Astro usa esse valor. Se `LINGODATA_SITE_URL` no build do Astro diferir do valor gerado, o build falha com mensagem clara. Teste primeiro.
-5. **Favicon.** Diretório versionado `static/` copiado para `public/` a cada geração, com `static/favicon.svg`. Arquivo gerado com o mesmo caminho de um estático é erro. Teste primeiro.
-6. **Bun.** Reproduzido: sem Node no PATH, o `bun run` cria um `node` que aponta para o Bun, então o gerador roda; o que falha é o `astro build` no Bun 1.2.19 (`DecompressionStream is not defined`, existe a partir do Bun 1.3.3) e o `node --test`. Ajuste: requisito Bun >= 1.3.3; `test` e `test:e2e` passam por um executor que usa `bun test` no Bun e `node --test` no Node. Conferir com PATH só com Bun.
-7. **Modo remoto.** Um `ls-remote` por repositório e ref, um clone esparso por repositório e sha com os caminhos de todas as specs dele, em `.cache/sources/<repo>/<sha>`. O marcador guarda os caminhos; o cache é reaproveitado quando cobre todos os caminhos pedidos. Caminho ausente é erro só da spec dele. Teste primeiro.
-8. **Conferência.** Build local e remoto, testes, typecheck, navegador (troca de tópico, barras laterais, home, links entre tópicos, busca). README, `docs/decisions.md`, changelog.
+1. **Configuration.** Each first-level item of `nav` is a topic. `collapsed` on the first level becomes an error (a topic does not collapse). The fixture passes `collapsed` to the subgroup. Test first.
+2. **Generator: topics.** `renderSidebar` now returns topics `{ label, link, items }`, with `link` pointing to the first page of the topic. The generator writes `src/generated/astro.json` with `title`, `site` and `topics` in place of `sidebar.json`. Test first.
+3. **Astro.** Install `starlight-sidebar-topics` 0.9.0 (exact version). `astro.config.mjs` reads `astro.json` and passes the topics to the plugin. Without `astro.json` (generator did not run), it uses the title and URL from the configuration and does not enable the plugin. The home page is `splash`, with no sidebar, so it stays out of the topics without `exclude`.
+4. **Site URL.** The generator resolves the URL (`--site-url`, then `LINGODATA_SITE_URL`, then `site.url`), validates it (empty or absolute `http(s)`) and writes it to `astro.json`. Astro uses that value. If `LINGODATA_SITE_URL` at Astro build time differs from the generated value, the build fails with a clear message. Test first.
+5. **Favicon.** Versioned `static/` directory copied to `public/` on every generation, with `static/favicon.svg`. A generated file with the same path as a static one is an error. Test first.
+6. **Bun.** Reproduced: with no Node on the PATH, `bun run` creates a `node` that points to Bun, so the generator runs; what fails is `astro build` on Bun 1.2.19 (`DecompressionStream is not defined`, available from Bun 1.3.3) and `node --test`. Fix: requirement Bun >= 1.3.3; `test` and `test:e2e` go through a runner that uses `bun test` on Bun and `node --test` on Node. Verify with a PATH containing only Bun.
+7. **Remote mode.** One `ls-remote` per repository and ref, one sparse clone per repository and sha with the paths of all its specs, in `.cache/sources/<repo>/<sha>`. The marker stores the paths; the cache is reused when it covers all the requested paths. A missing path is an error only for its own spec. Test first.
+8. **Verification.** Local and remote build, tests, typecheck, browser (topic switching, sidebars, home, links between topics, search). README, `docs/decisions.md`, changelog.
