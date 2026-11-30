@@ -1,4 +1,4 @@
-import { renderPlainSpec } from './render-plain.ts';
+import { plainSpecUrl, renderPlainSpec } from './render-plain.ts';
 import type { Model, NavGroup, ParsedSpec } from './types.ts';
 
 const INTRO =
@@ -21,7 +21,7 @@ export function renderLlmsTxt(model: Model): string {
       .filter((s): s is ParsedSpec => s !== undefined);
     if (specs.length === 0) continue;
     lines.push(`## ${group.label}`, '');
-    for (const s of specs) lines.push(`- [${s.meta.title ?? s.name}](${base}/${s.name}.md): version ${s.meta.version}, ${s.meta.status}`);
+    for (const s of specs) lines.push(`- [${s.meta.title ?? s.name}](${base}${plainSpecUrl(model, s.name)}): version ${s.meta.version}, ${s.meta.status}`);
     lines.push('');
   }
   lines.push('## Optional', '', `- [All specifications](${base}/llms-full.txt)`);
@@ -33,7 +33,7 @@ export function renderLlmsFull(model: Model): string {
   const parts: string[] = [];
   for (const c of model.config.specs) {
     const spec = model.specs.find((s) => s.name === c.name);
-    if (spec) parts.push(renderPlainSpec(spec, model).trimEnd());
+    if (spec) parts.push(renderPlainSpec(spec, model, '/llms-full.txt').trimEnd());
   }
   return `${parts.join('\n\n---\n\n')}\n`;
 }

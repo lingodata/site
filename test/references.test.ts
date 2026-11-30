@@ -501,3 +501,31 @@ test('relative links inside rule text are checked and resolved too', () => {
   assert.equal(r.diags[0]!.line, 22);
   assert.ok(r.diags[0]!.message.includes('../rules/'));
 });
+
+test('a spec moved by a urlPrefix resolves both its old and its new URLs; legacy links may name either', () => {
+  const cfg: Config = {
+    ...config,
+    nav: [config.nav[0]!, { ...config.nav[1]!, urlPrefix: 'grp' }],
+    legacyLinks: [
+      { from: '/old-beta/', to: '/beta/' },
+      { from: '/new-beta/', to: '/grp/beta/' },
+    ],
+  };
+  const r = run('[a](/beta/intro/#11-terms) [b](/grp/beta/intro/#11-terms) [c](/old-beta/intro/) [d](/new-beta/intro/)', { cfg });
+  assert.deepEqual(r.diags, []);
+  assert.deepEqual(
+    r.found.map((f) => f.target),
+    [
+      { spec: 'beta', page: 'intro', anchor: '11-terms' },
+      { spec: 'beta', page: 'intro', anchor: '11-terms' },
+      { spec: 'beta', page: 'intro' },
+      { spec: 'beta', page: 'intro' },
+    ],
+  );
+  const broken = run('[x](/grp/intro/) [y](/grp/beta/nope/)', { cfg });
+  assert.deepEqual(broken.found, []);
+  assert.deepEqual(
+    broken.diags.map((d) => d.message),
+    ['broken internal link /grp/intro/: not a /<spec>/<page>/ URL of a configured spec', 'broken internal link /grp/beta/nope/: page not found'],
+  );
+});

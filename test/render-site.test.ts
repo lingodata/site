@@ -239,6 +239,7 @@ test('astro.json has the title, the site URL, one sidebar topic per top-level na
       },
     ],
     redirects: { '/alpha': '/alpha/overview/', '/beta': '/beta/intro/' },
+    movedRedirects: {},
   });
 });
 
@@ -280,6 +281,67 @@ test('a spec without sections gets no redirect', () => {
   const m = model();
   m.specs = m.specs.map((s) => (s.name === 'beta' ? { ...s, sections: [] } : s));
   assert.deepEqual(astroJson(m).redirects, { '/alpha': '/alpha/overview/' });
+});
+
+/** The fixture with the Group topic under the URL prefix `grp`: beta moves from `/beta/` to `/grp/beta/`. */
+function prefixedModel(): Model {
+  const m = model();
+  m.config = { ...config, nav: [config.nav[0]!, { ...config.nav[1]!, urlPrefix: 'grp' }] };
+  return m;
+}
+
+test('a urlPrefix moves the pages of its specs under it', () => {
+  const { files: f, references: refs } = render(prefixedModel());
+  assert.deepEqual([...f.keys()].filter((p) => p.startsWith('src/content/')).sort(), [
+    'src/content/docs/alpha/overview.md',
+    'src/content/docs/alpha/rules.md',
+    'src/content/docs/grp/beta/intro.md',
+    'src/content/docs/index.md',
+  ]);
+  const rules = f.get('src/content/docs/alpha/rules.md')!;
+  assert.ok(rules.includes('See [Beta `BETA_ONE`](../../grp/beta/intro/#BETA_ONE) and [Beta section 1.1](../../grp/beta/intro/#11-terms) for'));
+  const intro = f.get('src/content/docs/grp/beta/intro.md')!;
+  assert.ok(intro.includes('[Alpha `ALPHA_IGNORED`](../../../alpha/rules/#ALPHA_IGNORED)'), intro);
+  assert.ok(refs.some((r) => r.toUrl === '/grp/beta/intro/#BETA_ONE'));
+  const settings = JSON.parse(f.get('src/generated/astro.json')!);
+  assert.deepEqual(settings.topics[1], {
+    label: 'Group',
+    link: '/grp/beta/intro/',
+    items: [{ label: 'Beta', collapsed: true, items: [{ label: '1. Intro', link: '/grp/beta/intro/' }] }],
+  });
+  assert.deepEqual(JSON.parse(f.get('src/generated/specs.json')!).map((s: { link: string; markdown: string }) => [s.link, s.markdown]), [
+    ['/alpha/overview/', '/alpha.md'],
+    ['/grp/beta/intro/', '/grp/beta.md'],
+  ]);
+});
+
+test('a urlPrefix redirects the group root to its first page, and the old URLs of its specs to the new ones', () => {
+  const { files: f } = render(prefixedModel());
+  const settings = JSON.parse(f.get('src/generated/astro.json')!);
+  assert.deepEqual(settings.redirects, { '/alpha': '/alpha/overview/', '/grp/beta': '/grp/beta/intro/', '/grp': '/grp/beta/intro/' });
+  assert.deepEqual(settings.movedRedirects, { '/beta': '/grp/beta/intro/', '/beta/intro/': '/grp/beta/intro/' });
+  assert.deepEqual([...f.keys()].filter((p) => p.startsWith('public/')).sort(), ['public/beta/index.html', 'public/beta/intro/index.html']);
+  assert.equal(
+    f.get('public/beta/intro/index.html'),
+    [
+      '<!doctype html>',
+      '<title>Redirecting to: /grp/beta/intro/</title>',
+      '<script>location.replace("/grp/beta/intro/" + location.hash)</script>',
+      '<meta http-equiv="refresh" content="0;url=/grp/beta/intro/">',
+      '<meta name="robots" content="noindex">',
+      '<link rel="canonical" href="https://example.test/grp/beta/intro/">',
+      '<body>',
+      '\t<a href="/grp/beta/intro/">Redirecting from <code>/beta/intro/</code> to <code>/grp/beta/intro/</code></a>',
+      '</body>',
+      '',
+    ].join('\n'),
+  );
+});
+
+test('without a site URL the redirect page canonical link is root-relative', () => {
+  const m = prefixedModel();
+  m.config = { ...m.config, site: { ...m.config.site, url: '' } };
+  assert.match(render(m).files.get('public/beta/index.html')!, /<link rel="canonical" href="\/grp\/beta\/intro\/">/);
 });
 
 test('an empty site URL is written as an empty string', () => {

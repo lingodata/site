@@ -146,3 +146,19 @@ test('codes: one row per error/Warning code definition', () => {
     { spec: 'beta', code: 'BETA_SKIPPED', section: '1', heading: '1.2', position: 2, file: 'beta/sections/01-intro.md', url: '/beta/intro/#BETA_SKIPPED' },
   ]);
 });
+
+test('URLs follow the urlPrefix of the nav: specs, sections, rules, codes and references', async () => {
+  const cfg = { ...config, nav: [config.nav[0]!, { ...config.nav[1]!, urlPrefix: 'grp' }] };
+  const m: Model = { config: cfg, specs, index: buildIndex(specs, cfg), d: new Diagnostics() };
+  const prefixed = new SQL.Database(await buildSqlite(m, renderSitePages(m).references, GENERATED_AT));
+  const all = (sql: string): unknown[][] => prefixed.exec(sql)[0]?.values ?? [];
+  assert.deepEqual(all('select name, url, markdown from specs order by position'), [
+    ['alpha', '/alpha/', '/alpha.md'],
+    ['beta', '/grp/beta/', '/grp/beta.md'],
+  ]);
+  assert.deepEqual(all("select url from sections where spec = 'beta'"), [['/grp/beta/intro/']]);
+  assert.deepEqual(all("select url from rules where code = 'BETA_ONE'"), [['/grp/beta/intro/#BETA_ONE']]);
+  assert.deepEqual(all("select url from codes where code = 'BETA_SKIPPED'"), [['/grp/beta/intro/#BETA_SKIPPED']]);
+  assert.ok(all("select to_url from refs where to_spec = 'beta'").every(([u]) => String(u).startsWith('/grp/beta/intro/')));
+  prefixed.close();
+});

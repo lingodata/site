@@ -5,6 +5,7 @@ import { Diagnostics } from './diagnostics.ts';
 import { parseMarkdown, toPlainText } from './markdown.ts';
 import { ruleSince } from './parse.ts';
 import { applyEdits, findReferences } from './references.ts';
+import { relativeFileHref, specUrlPath } from './hrefs.ts';
 import { createSlugger } from './slug.ts';
 import { codeAnchorEdits, codeSkip, extraValue, foundEdits, ruleText, sha7, type Edit } from './render-site.ts';
 import { renderLlmsFull, renderLlmsTxt } from './render-llms.ts';
@@ -112,12 +113,20 @@ function specPlan(spec: ParsedSpec): SpecPlan {
   return plan;
 }
 
-/** Link destination in the plain Markdown of `fromSpec`: `#anchor`, or `./<spec>.md#anchor` for another spec. */
-function plainHref(model: Model, fromSpec: string, t: Target): string {
+/** Root-relative URL of a spec as one Markdown file: `/ecson.md`, `/crud/base.md`. */
+export function plainSpecUrl(model: Model, spec: string): string {
+  return `${specUrlPath(model.config, spec)}.md`;
+}
+
+/**
+ * Link destination in the plain Markdown of `fromSpec` written to `fromFile` (a root-relative URL): `#anchor`, or
+ * the other spec's Markdown file relative to `fromFile` (`./base.md#anchor`, `../ecson.md#anchor`).
+ */
+function plainHref(model: Model, fromSpec: string, fromFile: string, t: Target): string {
   const spec = model.specs.find((s) => s.name === t.spec);
   const plan = spec ? specPlan(spec) : undefined;
   const anchor = t.anchor !== undefined ? (plan?.anchors.get(`${t.page}\0${t.anchor}`) ?? t.anchor) : plan?.firstHeading.get(t.page);
-  const file = t.spec === fromSpec ? '' : `./${t.spec}.md`;
+  const file = t.spec === fromSpec ? '' : relativeFileHref(fromFile, plainSpecUrl(model, t.spec));
   return anchor ? `${file}#${anchor}` : file || '#';
 }
 
@@ -170,8 +179,8 @@ function asideText(body: string, a: Aside, edits: Edit[], asides: Aside[]): stri
   return [head, '>', ...lines].join('\n');
 }
 
-function renderSection(model: Model, spec: ParsedSpec, section: Section): string {
-  const hrefOf = (t: Target): string => plainHref(model, spec.name, t);
+function renderSection(model: Model, spec: ParsedSpec, section: Section, file: string): string {
+  const hrefOf = (t: Target): string => plainHref(model, spec.name, file, t);
   const sp = specPlan(spec).sections.get(section)!;
   const body = section.body;
   const edits: Edit[] = [];
@@ -216,22 +225,25 @@ function renderSection(model: Model, spec: ParsedSpec, section: Section): string
   return renderRange(body, section.frontmatterEnd, body.length, edits, sp.asides).trim();
 }
 
-/** The whole spec as one Markdown file: header, then every section with headings demoted by one level. */
-export function renderPlainSpec(spec: ParsedSpec, model: Model): string {
+/**
+ * The whole spec as one Markdown file: header, then every section with headings demoted by one level. `file` is
+ * the root-relative URL the text is written to (the spec's own file, or `/llms-full.txt`), for links to other specs.
+ */
+export function renderPlainSpec(spec: ParsedSpec, model: Model, file = plainSpecUrl(model, spec.name)): string {
   const m = spec.meta;
   const header = [
     `# ${m.title ?? spec.name}`,
     `Version: ${m.version} · Status: ${m.status} · License: ${m.license}${m.mcp !== undefined ? ` · MCP revision: ${m.mcp}` : ''}`,
     `Source: ${spec.source.repo}@${sha7(spec.source.sha)}`,
   ];
-  const sections = spec.sections.map((s) => renderSection(model, spec, s)).filter((s) => s !== '');
+  const sections = spec.sections.map((s) => renderSection(model, spec, s, file)).filter((s) => s !== '');
   return `${[...header, ...sections].join('\n\n')}\n`;
 }
 
-/** `public/<spec>.md` for every spec, then `public/llms.txt` and `public/llms-full.txt`. */
+/** `public/<spec URL path>.md` for every spec (`public/crud/base.md`), then `public/llms.txt` and `public/llms-full.txt`. */
 export function renderPlainOutputs(model: Model): GeneratedFile[] {
   return [
-    ...model.specs.map((spec) => ({ path: `public/${spec.name}.md`, content: renderPlainSpec(spec, model) })),
+    ...model.specs.map((spec) => ({ path: `public${plainSpecUrl(model, spec.name)}`, content: renderPlainSpec(spec, model) })),
     { path: 'public/llms.txt', content: renderLlmsTxt(model) },
     { path: 'public/llms-full.txt', content: renderLlmsFull(model) },
   ];

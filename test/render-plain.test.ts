@@ -117,6 +117,19 @@ test('prose references: same spec and other spec', () => {
   assert.ok(beta.includes('Alpha `ALPHA_MISSING` is not defined anywhere.'));
 });
 
+test('under a urlPrefix, the Markdown file moves and links to and from it are relative to each file', () => {
+  const m = model();
+  m.config = { ...m.config, nav: [m.config.nav[0]!, { ...m.config.nav[1]!, urlPrefix: 'grp' }] };
+  const outputs = new Map(renderPlainOutputs(m).map((f) => [f.path, f.content as string]));
+  assert.deepEqual([...outputs.keys()], ['public/alpha.md', 'public/grp/beta.md', 'public/llms.txt', 'public/llms-full.txt']);
+  assert.ok(outputs.get('public/alpha.md')!.includes('See [Beta `BETA_ONE`](./grp/beta.md#BETA_ONE)'));
+  assert.ok(outputs.get('public/grp/beta.md')!.includes('[`NOT_FOUND`](../alpha.md#NOT_FOUND)'));
+  assert.ok(outputs.get('public/llms.txt')!.includes('](https://example.test/grp/beta.md)'));
+  const full = outputs.get('public/llms-full.txt')!;
+  assert.ok(full.includes('See [Beta `BETA_ONE`](./grp/beta.md#BETA_ONE)'));
+  assert.ok(full.includes('[`NOT_FOUND`](./alpha.md#NOT_FOUND)'));
+});
+
 test('legacy link in rule text maps to the new anchor', () => {
   assert.match(alpha, /\[IDs\]\(#21-ids\)/);
   assert.doesNotMatch(alpha, /\/alpha\/general/);

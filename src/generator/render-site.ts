@@ -2,7 +2,7 @@ import { Diagnostics } from './diagnostics.ts';
 import { parseMarkdown } from './markdown.ts';
 import { FRONTMATTER, ruleSince } from './parse.ts';
 import { applyEdits, findReferences, type Found } from './references.ts';
-import { relativeHref, sitePageUrl } from './hrefs.ts';
+import { movedSpecs, prefixedGroups, relativeHref, sitePageUrl, specUrlPath } from './hrefs.ts';
 import type { GeneratedFile, Model, NavGroup, ParsedSpec, ReferenceRow, Rule, RuleRef, Section, Target } from './types.ts';
 
 export interface Edit {
@@ -27,8 +27,13 @@ export interface AstroSettings {
   /** Resolved site URL (`--site-url`, `LINGODATA_SITE_URL` or `site.url`); empty when there is none. */
   site: string;
   topics: SidebarTopic[];
-  /** Astro `redirects`: each spec root (`/<spec>`) to the spec's first page (its introduction). */
+  /** Astro `redirects`: each spec root (`/ecson`, `/crud/base`) and `urlPrefix` group (`/crud`) to its first page. */
   redirects: Record<string, string>;
+  /**
+   * Old URLs of the specs moved by a `urlPrefix` (`/base`, `/base/overview/`) to their new URLs. Not passed to
+   * Astro: the generator writes them as static pages in `public/` that keep the `#hash` (see redirectPage).
+   */
+  movedRedirects: Record<string, string>;
 }
 
 export const ASTRO_SETTINGS = 'src/generated/astro.json';
@@ -74,8 +79,8 @@ export function sha7(sha: string): string {
   return sha.slice(0, 7);
 }
 
-function pageUrl(section: Section): string {
-  return sitePageUrl({ spec: section.spec, page: section.slug });
+function pageUrl(model: Model, section: Section): string {
+  return sitePageUrl(model.config, { spec: section.spec, page: section.slug });
 }
 
 function requirementClass(requirement: string): string {
@@ -152,7 +157,7 @@ function referenceRow(model: Model, section: Section, f: Found, fromRule?: strin
     kind: f.kind,
     raw: f.raw,
     toSpec: f.target.spec,
-    toUrl: sitePageUrl(f.target),
+    toUrl: sitePageUrl(model.config, f.target),
   };
   if (fromRule !== undefined) row.fromRule = fromRule;
   if (f.kind === 'rule') {
@@ -217,9 +222,9 @@ function ruleRefHtml(model: Model, section: Section, ref: RuleRef): { html: stri
   const ruleSection = model.specs.find((s) => s.name === spec)?.sections.find((s) => s.file === rule?.file);
   if (!rule || !target || !ruleSection) return undefined;
   // The embedded text belongs to the referenced rule: its diagnostics are reported where the rule is defined.
-  const { md } = ruleText(model, rule, ruleSection, (t) => relativeHref(pageUrl(section), t), new Diagnostics());
+  const { md } = ruleText(model, rule, ruleSection, (t) => relativeHref(pageUrl(model, section), sitePageUrl(model.config, t)), new Diagnostics());
   const code = escapeHtml(rule.code);
-  const href = escapeHtml(relativeHref(pageUrl(section), target));
+  const href = escapeHtml(relativeHref(pageUrl(model, section), sitePageUrl(model.config, target)));
   let where = `defined in section ${escapeHtml(rule.heading ?? rule.section)}`;
   if (spec !== section.spec) {
     const refName = model.config.specs.find((s) => s.name === spec)?.refName ?? spec;
@@ -254,8 +259,8 @@ function sourceFooter(spec: ParsedSpec, section: Section): string {
 }
 
 function renderSection(model: Model, spec: ParsedSpec, section: Section, rows: ReferenceRow[]): GeneratedFile {
-  const url = pageUrl(section);
-  const hrefOf = (t: Target): string => relativeHref(url, t);
+  const url = pageUrl(model, section);
+  const hrefOf = (t: Target): string => relativeHref(url, sitePageUrl(model.config, t));
   const edits: Edit[] = [];
   const located: { at: number; rows: ReferenceRow[] }[] = [];
 
@@ -277,7 +282,7 @@ function renderSection(model: Model, spec: ParsedSpec, section: Section, rows: R
       raw: section.body.slice(ref.startOffset, ref.endOffset),
       toSpec: r.target.spec,
       toCode: r.rule.code,
-      toUrl: sitePageUrl(r.target),
+      toUrl: sitePageUrl(model.config, r.target),
     };
     const n = r.rule.heading ?? r.rule.section;
     if (n) row.toSection = n;
@@ -331,7 +336,7 @@ function renderSection(model: Model, spec: ParsedSpec, section: Section, rows: R
   // Pagefind metadata kept out of the indexed text (`data-pagefind-ignore` still captures metadata).
   const searchTitle = `<div hidden data-pagefind-ignore data-pagefind-meta="title">${escapeHtml(specTitle)}</div>`;
   return {
-    path: `${DOCS}/${section.spec}/${section.slug}.md`,
+    path: `${DOCS}${specUrlPath(model.config, section.spec)}/${section.slug}.md`,
     content: `${front}\n${searchTitle}\n\n${body}\n\n${sourceFooter(spec, section)}\n`,
   };
 }
@@ -340,17 +345,17 @@ function refNameOf(model: Model, name: string): string {
   return model.config.specs.find((s) => s.name === name)?.refName ?? name;
 }
 
-function sectionItems(spec: ParsedSpec): SidebarItem[] {
-  return spec.sections.map((s) => ({ label: `${s.number}. ${s.title}`, link: pageUrl(s) }));
+function sectionItems(model: Model, spec: ParsedSpec): SidebarItem[] {
+  return spec.sections.map((s) => ({ label: `${s.number}. ${s.title}`, link: pageUrl(model, s) }));
 }
 
 /** Sidebar items mirroring a nav group: a group with one spec and no subgroups lists its sections directly. */
 function navItems(model: Model, g: NavGroup): SidebarItem[] {
   const specs = new Map(model.specs.map((s) => [s.name, s]));
   const names = (g.specs ?? []).filter((n) => specs.has(n));
-  if (names.length === 1 && !g.groups?.length) return sectionItems(specs.get(names[0]!)!);
+  if (names.length === 1 && !g.groups?.length) return sectionItems(model, specs.get(names[0]!)!);
   return [
-    ...names.map((n) => ({ label: refNameOf(model, n), items: sectionItems(specs.get(n)!) })),
+    ...names.map((n) => ({ label: refNameOf(model, n), items: sectionItems(model, specs.get(n)!) })),
     ...(g.groups ?? []).map((sub): SidebarItem => {
       const out: SidebarItem = { label: sub.label, items: navItems(model, sub) };
       if (sub.collapsed !== undefined) out.collapsed = sub.collapsed;
@@ -367,14 +372,60 @@ function firstLink(items: SidebarItem[]): string | undefined {
   return undefined;
 }
 
-/** Spec root (`/ecson`) to the spec's first page (`/ecson/introduction/`), in config order; specs without sections are left out. */
+/**
+ * Astro redirects: each spec root (`/ecson`, `/crud/base`) to the spec's first page (`/ecson/introduction/`), in
+ * config order, then each nav group with a `urlPrefix` (`/crud`) to the group's first page. Specs and groups
+ * without sections are left out.
+ */
 export function renderRedirects(model: Model): Record<string, string> {
   const redirects: Record<string, string> = {};
   for (const c of model.config.specs) {
     const first = model.specs.find((s) => s.name === c.name)?.sections[0];
-    if (first) redirects[`/${c.name}`] = pageUrl(first);
+    if (first) redirects[specUrlPath(model.config, c.name)] = pageUrl(model, first);
+  }
+  for (const { path, group } of prefixedGroups(model.config.nav)) {
+    const link = firstLink(navItems(model, group));
+    if (link !== undefined) redirects[path] = link;
   }
   return redirects;
+}
+
+/**
+ * Old URLs of the specs moved by a `urlPrefix`, to their new URLs: the old root (`/base`) to the first page and
+ * every old page (`/base/overview/`) to the same page under the new root (`/crud/base/overview/`).
+ */
+export function renderMovedRedirects(model: Model): Record<string, string> {
+  const redirects: Record<string, string> = {};
+  for (const m of movedSpecs(model.config)) {
+    const spec = model.specs.find((s) => s.name === m.spec);
+    const first = spec?.sections[0];
+    if (!spec || !first) continue;
+    redirects[m.from.slice(0, -1)] = pageUrl(model, first);
+    for (const section of spec.sections) redirects[`${m.from}${section.slug}/`] = pageUrl(model, section);
+  }
+  return redirects;
+}
+
+/**
+ * Static redirect page, like the ones Astro writes for `redirects` (meta refresh, `noindex`, canonical link on the
+ * site URL, a link to the destination), plus a script that keeps the `#hash`, which a meta refresh drops: old links
+ * to a rule or heading still land on it.
+ */
+export function redirectPage(from: string, to: string, site: string): string {
+  const href = escapeHtml(to);
+  const canonical = escapeHtml(site ? `${site.replace(/\/+$/, '')}${to}` : to);
+  return [
+    '<!doctype html>',
+    `<title>Redirecting to: ${href}</title>`,
+    `<script>location.replace(${JSON.stringify(to).replace(/</g, '\\u003c')} + location.hash)</script>`,
+    `<meta http-equiv="refresh" content="0;url=${href}">`,
+    '<meta name="robots" content="noindex">',
+    `<link rel="canonical" href="${canonical}">`,
+    '<body>',
+    `\t<a href="${href}">Redirecting from <code>${escapeHtml(from)}</code> to <code>${href}</code></a>`,
+    '</body>',
+    '',
+  ].join('\n');
 }
 
 /** One sidebar topic per top-level nav item, each with its own sidebar and a link to its first page. */
@@ -395,7 +446,7 @@ function specRow(model: Model, name: string): string | undefined {
   if (!spec) return undefined;
   const first = spec.sections[0];
   const title = tableCell(spec.meta.title ?? spec.name);
-  const titleCell = first ? `[${title}](${relativeHref('/', { spec: spec.name, page: first.slug })})` : title;
+  const titleCell = first ? `[${title}](${relativeHref('/', sitePageUrl(model.config, { spec: spec.name, page: first.slug }))})` : title;
   const source = `${tableCell(spec.source.repo)}@${sha7(spec.source.sha)} · [Markdown](${spec.name}.md)`;
   const version = `${spec.meta.version ?? ''}${spec.meta.mcp !== undefined ? ` (MCP revision ${spec.meta.mcp})` : ''}`;
   return `| ${titleCell} | ${tableCell(version)} | ${tableCell(spec.meta.status ?? '')} | ${source} |`;
@@ -448,8 +499,8 @@ export function renderSpecSummaries(model: Model): SpecSummary[] {
       title: spec.meta.title ?? spec.name,
       version: spec.meta.version ?? '',
       status: spec.meta.status ?? '',
-      link: pageUrl(first),
-      markdown: `/${spec.name}.md`,
+      link: pageUrl(model, first),
+      markdown: `${specUrlPath(model.config, spec.name)}.md`,
     };
     if (spec.meta.mcp !== undefined) summary.mcp = spec.meta.mcp;
     return [summary];
@@ -465,8 +516,8 @@ export function renderHome(model: Model): string {
 }
 
 /**
- * Renders the Starlight content: one page per section (`src/content/docs/<spec>/<slug>.md`), the home page and the
- * Astro settings (title, site URL and sidebar topics). Reference diagnostics go to `model.d`; every resolved reference and rule-ref becomes a ReferenceRow.
+ * Renders the Starlight content: one page per section (`src/content/docs/<spec URL path>/<slug>.md`), the home page,
+ * the Astro settings (title, site URL, sidebar topics and redirects) and the redirect pages of moved specs. Reference diagnostics go to `model.d`; every resolved reference and rule-ref becomes a ReferenceRow.
  */
 export function renderSitePages(model: Model, home?: HomeTemplate): { files: GeneratedFile[]; references: ReferenceRow[] } {
   const files: GeneratedFile[] = [];
@@ -481,7 +532,11 @@ export function renderSitePages(model: Model, home?: HomeTemplate): { files: Gen
     site: model.config.site.url,
     topics: renderTopics(model),
     redirects: renderRedirects(model),
+    movedRedirects: renderMovedRedirects(model),
   };
   files.push({ path: ASTRO_SETTINGS, content: `${JSON.stringify(settings, null, 2)}\n` });
+  for (const [from, to] of Object.entries(settings.movedRedirects)) {
+    files.push({ path: `public${from.replace(/\/$/, '')}/index.html`, content: redirectPage(from, to, model.config.site.url) });
+  }
   return { files, references };
 }

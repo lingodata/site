@@ -3,7 +3,8 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { checkSiteUrl, ConfigError, loadConfig } from './config.ts';
 import { Diagnostics, formatDiagnostic } from './diagnostics.ts';
 import { parseSpec } from './parse.ts';
-import { renderPlainOutputs } from './render-plain.ts';
+import { specUrlPath } from './hrefs.ts';
+import { plainSpecUrl, renderPlainOutputs } from './render-plain.ts';
 import { HOME_TEMPLATE, renderSitePages, type HomeTemplate } from './render-site.ts';
 import { renderSqliteOutput } from './render-sqlite.ts';
 import { buildIndex } from './site-index.ts';
@@ -70,13 +71,15 @@ function writeAt(path: string, content: GeneratedFile['content']): void {
   writeFileSync(path, content);
 }
 
-function manifest(specs: ParsedSpec[], generatedAt: string): GeneratedFile {
+function manifest(model: Model, generatedAt: string): GeneratedFile {
   const content = {
     generatedAt,
-    specs: specs.map((s) => ({
+    specs: model.specs.map((s) => ({
       name: s.name,
       version: s.meta.version,
       status: s.meta.status,
+      url: `${specUrlPath(model.config, s.name)}/`,
+      markdown: plainSpecUrl(model, s.name),
       repo: s.source.repo,
       path: s.source.path,
       ref: s.source.ref,
@@ -166,7 +169,7 @@ export async function generate(opts: GenerateOptions): Promise<GenerateResult> {
   if (d.hasErrors()) return finish(undefined);
 
   const generatedAt = new Date().toISOString();
-  const generated = [...site.files, ...renderPlainOutputs(model), await renderSqliteOutput(model, references, generatedAt), manifest(specs, generatedAt)];
+  const generated = [...site.files, ...renderPlainOutputs(model), await renderSqliteOutput(model, references, generatedAt), manifest(model, generatedAt)];
   const files = withStatic(rootDir, generated, d);
   return finish(d.hasErrors() ? undefined : files);
 }

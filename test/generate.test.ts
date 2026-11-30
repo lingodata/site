@@ -77,6 +77,8 @@ test('generate writes site pages, plain outputs, sqlite, manifest and report', a
     name: 'alpha',
     version: alpha.version,
     status: alpha.status,
+    url: '/alpha/',
+    markdown: '/alpha.md',
     repo: 'fixtures/specs',
     path: 'alpha',
     ref: 'main',

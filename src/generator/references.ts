@@ -4,7 +4,7 @@ import type { SiteIndex } from './site-index.ts';
 import type { Config, Target } from './types.ts';
 import { parseMarkdown } from './markdown.ts';
 import { FRONTMATTER } from './parse.ts';
-import { parseInternalUrl, sitePageUrl } from './hrefs.ts';
+import { movedSpecs, parseInternalUrl, sitePageUrl } from './hrefs.ts';
 
 /**
  * A resolved reference found in a Markdown string. Offsets are into the `md` string given to findReferences.
@@ -12,8 +12,8 @@ import { parseInternalUrl, sitePageUrl } from './hrefs.ts';
  *   closing backtick.
  * - `code`: the same forms naming an error or Warning code defined in a table headed `Code` (or in prose).
  * - `section`: `section N` or `RefName section N`; the range covers the whole phrase.
- * - `link`: an internal Markdown link (`[text](/spec/page/#x)`); the range covers only the URL inside `(...)`,
- *   so renderers replace just the URL and keep the link text and title.
+ * - `link`: an internal Markdown link (`[text](/spec/page/#x)`, `[text](/crud/base/page/)`); the range covers only
+ *   the URL inside `(...)`, so renderers replace just the URL and keep the link text and title.
  */
 export interface Found {
   start: number;
@@ -132,6 +132,14 @@ export function mapLegacyUrl(url: string, legacy: Config['legacyLinks']): string
   return best ? best.to + path.slice(best.from.length) + hash : url;
 }
 
+/**
+ * Applies `legacyLinks`, then maps the old URL of a spec moved by a `urlPrefix` (`/base/overview/`) to its new
+ * URL (`/crud/base/overview/`): sources may link to a spec either way, and a legacy link may name either form.
+ */
+export function mapInternalUrl(url: string, config: Pick<Config, 'nav' | 'specs' | 'legacyLinks'>): string {
+  return mapLegacyUrl(mapLegacyUrl(url, config.legacyLinks), movedSpecs(config));
+}
+
 function decodeAnchor(a: string): string {
   try {
     return decodeURIComponent(a);
@@ -146,7 +154,7 @@ function decodeAnchor(a: string): string {
  * are skipped. Text inside links and headings is not scanned for rule or section references.
  *
  * Unresolvable recognized references are reported and not returned: a qualified rule code or a `section N` that
- * does not exist is a warning; a broken internal link (after `legacyLinks`) or same-page `#hash` is an error.
+ * does not exist is a warning; a broken internal link (after `legacyLinks` and moved specs) or same-page `#hash` is an error.
  * A relative link (no scheme, not starting with `/` or `#`) must be `(./)?NN-slug.md(#anchor)?` naming a section
  * file of `ctx.spec`: it is returned as a `link` to that page; any other relative link is an error.
  * A bare `` `CODE` `` resolves, in order, to a rule of `ctx.spec`, an error or Warning code defined in `ctx.spec`, a
@@ -188,7 +196,7 @@ export function findReferences(md: string, ctx: FindContext): Found[] {
         ctx.d.error({
           file: ctx.file,
           line: line(at[0]),
-          message: `broken link ${url}: no such anchor on ${sitePageUrl({ spec: ctx.spec, page: ctx.page })}`,
+          message: `broken link ${url}: no such anchor on ${sitePageUrl(ctx.config, { spec: ctx.spec, page: ctx.page })}`,
         });
       }
       return;
@@ -198,13 +206,13 @@ export function findReferences(md: string, ctx: FindContext): Found[] {
       relativeLink(link, url, at);
       return;
     }
-    const mapped = mapLegacyUrl(url, ctx.config.legacyLinks);
+    const mapped = mapInternalUrl(url, ctx.config);
     const shown = mapped === url ? url : `${url} (mapped to ${mapped})`;
     const fail = (why: string): void => {
       ctx.d.error({ file: ctx.file, line: line(at[0]), message: `broken internal link ${shown}: ${why}` });
     };
-    const t = parseInternalUrl(mapped);
-    if (!t) return fail('not a /<spec>/<page>/ URL');
+    const t = parseInternalUrl(ctx.config, mapped);
+    if (!t) return fail('not a /<spec>/<page>/ URL of a configured spec');
     if (!ctx.index.page(t.spec, t.page)) return fail('page not found');
     if (t.anchor !== undefined && !ctx.index.anchor(t.spec, t.page, t.anchor)) return fail(`anchor #${t.anchor} not found`);
     const range = destinationRange(md, link, base);
@@ -227,7 +235,7 @@ export function findReferences(md: string, ctx: FindContext): Found[] {
     const t: Target = { spec: ctx.spec, page };
     if (m[2] !== undefined && m[2] !== '') {
       t.anchor = decodeAnchor(m[2]);
-      if (!ctx.index.anchor(t.spec, t.page, t.anchor)) return fail(`anchor #${t.anchor} not found on ${sitePageUrl({ spec: t.spec, page })}`);
+      if (!ctx.index.anchor(t.spec, t.page, t.anchor)) return fail(`anchor #${t.anchor} not found on ${sitePageUrl(ctx.config, { spec: t.spec, page })}`);
     }
     const range = destinationRange(md, link, base);
     if (!range) return fail('cannot locate the URL in the source');

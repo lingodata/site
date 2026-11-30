@@ -1,14 +1,16 @@
 import { readFileSync } from 'node:fs';
 import initSqlJs from 'sql.js';
 import semver from 'semver';
-import { sitePageUrl } from './hrefs.ts';
+import { sitePageUrl, specUrlPath } from './hrefs.ts';
+import { plainSpecUrl } from './render-plain.ts';
 import { ruleSince } from './parse.ts';
 import type { GeneratedFile, Model, ReferenceRow } from './types.ts';
 
 const SCHEMA = `
 create table specs (
   name text primary key, title text, version text, status text, license text, family text,
-  base_range text, mcp text, repo text, path text, ref text, sha text, source_mode text, dirty integer, position integer
+  base_range text, mcp text, repo text, path text, ref text, sha text, source_mode text, dirty integer, position integer,
+  url text, markdown text
 );
 create table spec_dependencies (
   spec text not null, depends_on text not null,
@@ -66,11 +68,11 @@ export async function buildSqlite(model: Model, references: ReferenceRow[], gene
     const byName = new Map(model.specs.map((s) => [s.name, s]));
 
     insert(
-      'insert into specs values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+      'insert into specs values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
       model.specs.map((s, i) => [
         s.name, s.meta.title ?? null, s.meta.version ?? null, s.meta.status ?? null, s.meta.license ?? null, s.meta.family ?? null,
         s.meta.base ?? null, s.meta.mcp ?? null, s.source.repo, s.source.path, s.source.ref, s.source.sha, s.source.mode,
-        s.source.dirty ? 1 : 0, i,
+        s.source.dirty ? 1 : 0, i, `${specUrlPath(model.config, s.name)}/`, plainSpecUrl(model, s.name),
       ]),
     );
 
@@ -98,17 +100,17 @@ export async function buildSqlite(model: Model, references: ReferenceRow[], gene
       for (const sec of s.sections) {
         // Repo-relative path, as in the page footer; never the absolute local path.
         const file = [prefix, 'sections', sec.fileName].filter((p) => p !== '').join('/');
-        const url = sitePageUrl({ spec: s.name, page: sec.slug });
+        const url = sitePageUrl(model.config, { spec: s.name, page: sec.slug });
         sections.push([s.name, sec.number, sec.title, sec.slug, file, sec.reviewed === undefined ? null : String(sec.reviewed), sec.position, url]);
         for (const h of sec.headings) headings.push([s.name, sec.number, h.number, h.text, h.slug, h.depth]);
         for (const r of sec.rules) {
           rules.push([
             s.name, r.code, r.requirement, r.text, ruleSince(r) ?? null, r.section, r.heading ?? null, position++, JSON.stringify(r.extra ?? {}),
-            file, r.line, sitePageUrl({ spec: s.name, page: sec.slug, anchor: r.code }),
+            file, r.line, sitePageUrl(model.config, { spec: s.name, page: sec.slug, anchor: r.code }),
           ]);
         }
         for (const c of sec.codes) {
-          codes.push([s.name, c.code, c.section, c.heading ?? null, codes.length, file, c.line, sitePageUrl({ spec: s.name, page: sec.slug, anchor: c.code })]);
+          codes.push([s.name, c.code, c.section, c.heading ?? null, codes.length, file, c.line, sitePageUrl(model.config, { spec: s.name, page: sec.slug, anchor: c.code })]);
         }
       }
     }
