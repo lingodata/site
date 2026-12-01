@@ -67,3 +67,4 @@ Site v1. Details in [docs/changelog/2026-11-06-site-v1.md](docs/changelog/2026-1
 - Real build with 10 specs, 405 rules, and 337 references; 2 content warnings in Views.
 - Documentation: README, `docs/decisions.md`, and `docs/sqlite-schema.md`.
 - 2026-11-30: deploy with read-only deploy keys for the private spec repos (instead of the token)
+- 2026-12-01: home "For implementers" updated: packages on npm, UnQuery without data-source translators, CRUD implementation in progress.

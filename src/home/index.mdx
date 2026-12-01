@@ -120,13 +120,13 @@ Each example below is copied from the specification it illustrates.
 
 ## For implementers
 
-Reference implementations in TypeScript live with each specification. They are not published on npm yet, and
-their repositories stay private until they are.
+Reference implementations in TypeScript live with each specification and run on Node, Bun and Deno. They are published on npm under the `@ecson`, `@estype` and `@unquery` scopes; the CRUD API implementation (`@crud-api`) is in progress.
 
 <CardGrid>
-  <LinkCard title="lingodata/ecson" description="ECSON core, BSON, error and references type sets, and reading with ESType schemas." href="https://github.com/lingodata/ecson" />
-  <LinkCard title="lingodata/estype" description="ESType keyword validation, schema compilation, conversion and an Ajv plugin." href="https://github.com/lingodata/estype" />
-  <LinkCard title="lingodata/unquery" description="UnQuery parsing and translation to MongoDB, PostgreSQL and Notion." href="https://github.com/lingodata/unquery" />
+  <LinkCard title="lingodata/ecson" description="@ecson/core, bson, references, error and schema: the ECSON codec, type sets and reading with ESType schemas." href="https://github.com/lingodata/ecson" />
+  <LinkCard title="lingodata/estype" description="@estype/core, convert and ajv: keyword validation, schema compilation, conversion and an Ajv plugin." href="https://github.com/lingodata/estype" />
+  <LinkCard title="lingodata/unquery" description="@unquery/core: parsing of JSON, SQL-like and query string filters, and an evaluator for in-memory data." href="https://github.com/lingodata/unquery" />
+  <LinkCard title="lingodata/crud" description="CRUD API specifications and the @crud-api reference implementation (in progress)." href="https://github.com/lingodata/crud" />
 </CardGrid>
 
 The specifications are also published in formats for tools and language models:
